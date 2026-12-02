@@ -242,11 +242,12 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 		})
 
 		r.Route("/certificates", func(r chi.Router) {
+			r.Use(middleware.RequireModule("operations"))
 			r.Get("/templates", h.Certificates.ListTemplates)
 			r.Post("/templates", h.Certificates.UpsertTemplate)
-			r.Delete("/templates/{id}", h.Certificates.DeleteTemplate)
+			r.With(middleware.RequireRole(string(domain.RoleSuperAdmin))).Delete("/templates/{id}", h.Certificates.DeleteTemplate)
 			r.Get("/batches", h.Certificates.ListBatches)
-			r.Post("/batches/sync", h.Certificates.SyncBatch)
+			r.With(idempotency).Post("/batches/sync", h.Certificates.SyncBatch)
 		})
 
 		r.Route("/uploads", func(r chi.Router) {
