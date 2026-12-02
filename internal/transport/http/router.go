@@ -32,6 +32,7 @@ type Handlers struct {
 	Newsletter *handlers.NewsletterHandler
 	Forms      *handlers.FormHandler
 	Visitors   *handlers.VisitorHandler
+	HR         *handlers.HRHandler
 	Users      *handlers.UserHandler
 	Audit              *handlers.AuditHandler
 	Storage            *handlers.StorageHandler
@@ -229,6 +230,12 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 			r.Put("/report-schedule", h.Visitors.UpdateReportSchedule)
 			r.With(idempotency).Post("/report-schedule/trigger", h.Visitors.TriggerReport)
 			r.Get("/report-deliveries", h.Visitors.ListReportDeliveries)
+		})
+
+		r.Route("/hr", func(r chi.Router) {
+			r.Get("/employees", h.HR.ListEmployees)
+			r.Post("/employees/sync", h.HR.SyncEmployee)
+			r.Get("/analytics", h.HR.GetAnalytics)
 		})
 
 		r.Route("/uploads", func(r chi.Router) {

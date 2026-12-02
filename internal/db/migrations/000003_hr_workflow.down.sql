@@ -1,0 +1,16 @@
+DROP TABLE IF EXISTS hr_compliance_records;
+DROP TABLE IF EXISTS hr_offboarding_records;
+DROP TABLE IF EXISTS hr_lifecycle_changes;
+DROP TABLE IF EXISTS hr_disciplinary_cases;
+DROP TABLE IF EXISTS hr_training_enrollments;
+DROP TABLE IF EXISTS hr_training_programs;
+DROP TABLE IF EXISTS hr_performance_appraisals;
+DROP TABLE IF EXISTS hr_performance_kpis;
+DROP TABLE IF EXISTS hr_payroll_items;
+DROP TABLE IF EXISTS hr_payroll_runs;
+DROP TABLE IF EXISTS hr_leave_requests;
+DROP TABLE IF EXISTS hr_attendance_records;
+DROP TABLE IF EXISTS hr_employment_history;
+DROP TABLE IF EXISTS hr_job_candidates;
+DROP TABLE IF EXISTS hr_manpower_requisitions;
+DROP TABLE IF EXISTS hr_employees;

@@ -111,6 +111,7 @@ func run() error {
 		Storage:            handlers.NewStorageHandler(services.Storage),
 		ProductionApproval: handlers.NewProductionApprovalHandler(services.ProductionApproval),
 		DashboardAccess:    handlers.NewDashboardAccessHandler(services.DashboardAccess),
+		HR:                 handlers.NewHRHandler(services.HR),
 	}
 
 	router := transporthttp.NewRouter(cfg, pool, h, repos.Idempotency)
@@ -167,6 +168,7 @@ type repositories struct {
 	Audit               *postgres.AuditRepository
 	ProductionApprovals *postgres.ProductionApprovalRepository
 	DashboardAccess     *postgres.DashboardAccessRepository
+	HR                  *postgres.HRRepository
 }
 
 func buildRepositories(pool *pgxpool.Pool, jwtSecret string) repositories {
@@ -186,6 +188,7 @@ func buildRepositories(pool *pgxpool.Pool, jwtSecret string) repositories {
 		Audit:               postgres.NewAuditRepository(pool, jwtSecret),
 		ProductionApprovals: postgres.NewProductionApprovalRepository(pool),
 		DashboardAccess:     postgres.NewDashboardAccessRepository(pool),
+		HR:                  postgres.NewHRRepository(pool),
 	}
 }
 
@@ -207,6 +210,7 @@ type services struct {
 	Storage            storage.Service
 	ProductionApproval *service.ProductionApprovalService
 	DashboardAccess    *service.DashboardAccessService
+	HR                 *service.HRService
 }
 
 func buildServices(cfg *config.Config, repos repositories) services {
@@ -230,5 +234,6 @@ func buildServices(cfg *config.Config, repos repositories) services {
 		Storage:            storageService,
 		ProductionApproval: service.NewProductionApprovalService(repos.ProductionApprovals),
 		DashboardAccess:    service.NewDashboardAccessService(repos.DashboardAccess, repos.Audit, repos.Admins),
+		HR:                 service.NewHRService(repos.HR),
 	}
 }
