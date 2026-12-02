@@ -224,6 +224,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 			r.Get("/analytics", h.Visitors.GetAnalytics)
 			r.Get("/export/csv", h.Visitors.ExportCSV)
 			r.Patch("/{id}/check-out", h.Visitors.AdminCheckOut)
+			r.Delete("/{id}", h.Visitors.Delete)
 			r.Get("/report-schedule", h.Visitors.GetReportSchedule)
 			r.Put("/report-schedule", h.Visitors.UpdateReportSchedule)
 			r.With(idempotency).Post("/report-schedule/trigger", h.Visitors.TriggerReport)

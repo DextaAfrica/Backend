@@ -116,6 +116,17 @@ func (r *VisitorRepository) CheckOut(ctx context.Context, id string, checkedOutB
 	return scanVisitor(r.pool.QueryRow(ctx, q, id, checkedOutBy))
 }
 
+func (r *VisitorRepository) Delete(ctx context.Context, id string) error {
+	tag, err := r.pool.Exec(ctx, `DELETE FROM visitors WHERE id = $1`, id)
+	if err != nil {
+		return fmt.Errorf("visitor_repo: delete: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}
+
 func (r *VisitorRepository) List(ctx context.Context, filter domain.VisitorFilter) (domain.PageResult[domain.Visitor], error) {
 	if filter.Page <= 0 {
 		filter.Page = 1

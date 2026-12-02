@@ -213,6 +213,16 @@ func (h *VisitorHandler) AdminCheckOut(w http.ResponseWriter, r *http.Request) {
 	response.OK(w, toVisitorResponse(updated))
 }
 
+// Admin: DELETE /admin/visitors/{id}
+func (h *VisitorHandler) Delete(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	if err := h.visitors.Delete(r.Context(), id); err != nil {
+		response.Error(w, r, err)
+		return
+	}
+	response.NoContent(w)
+}
+
 // Admin: GET /admin/visitors/analytics
 func (h *VisitorHandler) GetAnalytics(w http.ResponseWriter, r *http.Request) {
 	analytics, err := h.visitors.GetAnalytics(r.Context())

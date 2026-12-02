@@ -71,6 +71,7 @@ type VisitorRepository interface {
 	GetByPassCode(ctx context.Context, passCode string) (*Visitor, error)
 	FindActiveByContact(ctx context.Context, identifier string) (*Visitor, error)
 	CheckOut(ctx context.Context, id string, checkedOutBy string) (*Visitor, error)
+	Delete(ctx context.Context, id string) error
 	List(ctx context.Context, filter VisitorFilter) (PageResult[Visitor], error)
 	GetAnalytics(ctx context.Context) (*VisitorAnalytics, error)
 }
