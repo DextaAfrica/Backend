@@ -388,4 +388,3 @@ func (h *VisitorHandler) ListReportDeliveries(w http.ResponseWriter, r *http.Req
 		TotalPages: deliveries.TotalPages(),
 	})
 }
-

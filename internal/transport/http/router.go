@@ -22,17 +22,18 @@ import (
 // Handlers bundles every handler the router needs. Built once in main.go
 // after all services are constructed.
 type Handlers struct {
-	Health     *handlers.HealthHandler
-	Auth       *handlers.AuthHandler
-	Content    *handlers.ContentHandler
-	Portfolio  *handlers.PortfolioHandler
-	Journal    *handlers.JournalHandler
-	Careers    *handlers.CareerHandler
-	Enquiries  *handlers.EnquiryHandler
-	Newsletter *handlers.NewsletterHandler
-	Forms      *handlers.FormHandler
-	Visitors   *handlers.VisitorHandler
-	Users      *handlers.UserHandler
+	Health             *handlers.HealthHandler
+	Auth               *handlers.AuthHandler
+	Content            *handlers.ContentHandler
+	Portfolio          *handlers.PortfolioHandler
+	Journal            *handlers.JournalHandler
+	Careers            *handlers.CareerHandler
+	Enquiries          *handlers.EnquiryHandler
+	Newsletter         *handlers.NewsletterHandler
+	Forms              *handlers.FormHandler
+	Visitors           *handlers.VisitorHandler
+	HR                 *handlers.HRHandler
+	Users              *handlers.UserHandler
 	Audit              *handlers.AuditHandler
 	Storage            *handlers.StorageHandler
 	ProductionApproval *handlers.ProductionApprovalHandler
@@ -224,11 +225,18 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 			r.Get("/analytics", h.Visitors.GetAnalytics)
 			r.Get("/export/csv", h.Visitors.ExportCSV)
 			r.Patch("/{id}/check-out", h.Visitors.AdminCheckOut)
-			r.Delete("/{id}", h.Visitors.Delete)
+			r.With(middleware.RequireRole(string(domain.RoleSuperAdmin))).Delete("/{id}", h.Visitors.Delete)
 			r.Get("/report-schedule", h.Visitors.GetReportSchedule)
 			r.Put("/report-schedule", h.Visitors.UpdateReportSchedule)
 			r.With(idempotency).Post("/report-schedule/trigger", h.Visitors.TriggerReport)
 			r.Get("/report-deliveries", h.Visitors.ListReportDeliveries)
+		})
+
+		r.Route("/hr", func(r chi.Router) {
+			r.Use(middleware.RequireModule("hr"))
+			r.Get("/employees", h.HR.ListEmployees)
+			r.Post("/employees/sync", h.HR.SyncEmployee)
+			r.Get("/analytics", h.HR.GetAnalytics)
 		})
 
 		r.Route("/uploads", func(r chi.Router) {

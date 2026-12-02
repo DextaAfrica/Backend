@@ -1,5 +1,11 @@
 -- Reverses 000001_schema.up.sql in full, in reverse dependency order.
 
+DROP TRIGGER IF EXISTS trg_hr_payroll_runs_updated_at ON hr_payroll_runs;
+DROP TRIGGER IF EXISTS trg_hr_leave_requests_updated_at ON hr_leave_requests;
+DROP TRIGGER IF EXISTS trg_hr_attendance_records_updated_at ON hr_attendance_records;
+DROP TRIGGER IF EXISTS trg_hr_job_candidates_updated_at ON hr_job_candidates;
+DROP TRIGGER IF EXISTS trg_hr_manpower_requisitions_updated_at ON hr_manpower_requisitions;
+DROP TRIGGER IF EXISTS trg_hr_employees_updated_at ON hr_employees;
 DROP TRIGGER IF EXISTS trg_visitor_report_schedules_updated_at ON visitor_report_schedules;
 DROP TRIGGER IF EXISTS trg_visitors_updated_at ON visitors;
 DROP TRIGGER IF EXISTS trg_dashboard_access_requests_updated_at ON dashboard_access_requests;
@@ -13,6 +19,19 @@ DROP TRIGGER IF EXISTS trg_admin_sessions_updated_at ON admin_sessions;
 DROP TRIGGER IF EXISTS trg_admins_updated_at ON admins;
 DROP FUNCTION IF EXISTS set_updated_at();
 
+DROP TABLE IF EXISTS hr_compliance_records;
+DROP TABLE IF EXISTS hr_offboarding_records;
+DROP TABLE IF EXISTS hr_disciplinary_cases;
+DROP TABLE IF EXISTS hr_training_programs;
+DROP TABLE IF EXISTS hr_performance_kpis;
+DROP TABLE IF EXISTS hr_payroll_items;
+DROP TABLE IF EXISTS hr_payroll_runs;
+DROP TABLE IF EXISTS hr_leave_requests;
+DROP TABLE IF EXISTS hr_attendance_records;
+DROP TABLE IF EXISTS hr_employment_history;
+DROP TABLE IF EXISTS hr_job_candidates;
+DROP TABLE IF EXISTS hr_manpower_requisitions;
+DROP TABLE IF EXISTS hr_employees;
 DROP TABLE IF EXISTS visitor_report_deliveries;
 DROP TABLE IF EXISTS visitor_report_schedules;
 DROP TABLE IF EXISTS visitors;

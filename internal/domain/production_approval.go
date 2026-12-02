@@ -23,26 +23,26 @@ const (
 )
 
 type ProductionReleaseRequest struct {
-	ID               string                     `json:"id"`
-	TicketNumber     string                     `json:"ticket_number"`
-	Title            string                     `json:"title"`
-	TargetSystem     string                     `json:"target_system"`
-	Stage            int                        `json:"stage"` // 1 = Staged by Admin, 2 = Live / Authorized
-	Status           ProductionReleaseStatus    `json:"status"`
-	AdminID          string                     `json:"admin_id"`
-	AdminName        string                     `json:"admin_name"`
-	AdminEmail       string                     `json:"admin_email"`
-	RiskLevel        ProductionReleaseRiskLevel `json:"risk_level"`
-	Justification    string                     `json:"justification"`
-	RollBackPlan     string                     `json:"rollback_plan"`
-	DiffSummary      *string                    `json:"diff_summary,omitempty"`
-	SuperAdminID     *string                    `json:"super_admin_id,omitempty"`
-	SuperAdminName   *string                    `json:"super_admin_name,omitempty"`
-	SuperAdminEmail  *string                    `json:"super_admin_email,omitempty"`
-	SuperAdminNotes  *string                    `json:"super_admin_notes,omitempty"`
-	ApprovedAt       *time.Time                 `json:"approved_at,omitempty"`
-	CreatedAt        time.Time                  `json:"created_at"`
-	UpdatedAt        time.Time                  `json:"updated_at"`
+	ID              string                     `json:"id"`
+	TicketNumber    string                     `json:"ticket_number"`
+	Title           string                     `json:"title"`
+	TargetSystem    string                     `json:"target_system"`
+	Stage           int                        `json:"stage"` // 1 = Staged by Admin, 2 = Live / Authorized
+	Status          ProductionReleaseStatus    `json:"status"`
+	AdminID         string                     `json:"admin_id"`
+	AdminName       string                     `json:"admin_name"`
+	AdminEmail      string                     `json:"admin_email"`
+	RiskLevel       ProductionReleaseRiskLevel `json:"risk_level"`
+	Justification   string                     `json:"justification"`
+	RollBackPlan    string                     `json:"rollback_plan"`
+	DiffSummary     *string                    `json:"diff_summary,omitempty"`
+	SuperAdminID    *string                    `json:"super_admin_id,omitempty"`
+	SuperAdminName  *string                    `json:"super_admin_name,omitempty"`
+	SuperAdminEmail *string                    `json:"super_admin_email,omitempty"`
+	SuperAdminNotes *string                    `json:"super_admin_notes,omitempty"`
+	ApprovedAt      *time.Time                 `json:"approved_at,omitempty"`
+	CreatedAt       time.Time                  `json:"created_at"`
+	UpdatedAt       time.Time                  `json:"updated_at"`
 }
 
 type ProductionReleaseStats struct {

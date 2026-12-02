@@ -82,10 +82,10 @@ func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response.OK(w, map[string]any{
-		"adminId":  claims.AdminID,
-		"email":    claims.Email,
-		"role":     claims.Role,
-		"modules":  claims.AssignedModules,
+		"adminId":   claims.AdminID,
+		"email":     claims.Email,
+		"role":      claims.Role,
+		"modules":   claims.AssignedModules,
 		"sessionId": claims.SessionID,
 	})
 }
