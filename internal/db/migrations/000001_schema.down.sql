@@ -1,5 +1,6 @@
 -- Reverses 000001_schema.up.sql in full, in reverse dependency order.
 
+DROP TRIGGER IF EXISTS trg_certificate_templates_updated_at ON certificate_templates;
 DROP TRIGGER IF EXISTS trg_hr_payroll_runs_updated_at ON hr_payroll_runs;
 DROP TRIGGER IF EXISTS trg_hr_leave_requests_updated_at ON hr_leave_requests;
 DROP TRIGGER IF EXISTS trg_hr_attendance_records_updated_at ON hr_attendance_records;
@@ -19,6 +20,9 @@ DROP TRIGGER IF EXISTS trg_admin_sessions_updated_at ON admin_sessions;
 DROP TRIGGER IF EXISTS trg_admins_updated_at ON admins;
 DROP FUNCTION IF EXISTS set_updated_at();
 
+DROP TABLE IF EXISTS certificate_recipients;
+DROP TABLE IF EXISTS certificate_batches;
+DROP TABLE IF EXISTS certificate_templates;
 DROP TABLE IF EXISTS hr_compliance_records;
 DROP TABLE IF EXISTS hr_offboarding_records;
 DROP TABLE IF EXISTS hr_disciplinary_cases;

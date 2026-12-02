@@ -33,6 +33,7 @@ type Handlers struct {
 	Forms              *handlers.FormHandler
 	Visitors           *handlers.VisitorHandler
 	HR                 *handlers.HRHandler
+	Certificates       *handlers.CertificateHandler
 	Users              *handlers.UserHandler
 	Audit              *handlers.AuditHandler
 	Storage            *handlers.StorageHandler
@@ -122,6 +123,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 	})
 
 	r.Get("/visitors/pass/{code}", h.Visitors.GetByPassCode)
+	r.Get("/certificates/verify/{code}", h.Certificates.Verify)
 
 	// Public write surface: unauthenticated but rate-limited per IP since
 	// it accepts arbitrary visitor input. Protected by enterprise Idempotency-Key validation.
@@ -237,6 +239,15 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 			r.Get("/employees", h.HR.ListEmployees)
 			r.Post("/employees/sync", h.HR.SyncEmployee)
 			r.Get("/analytics", h.HR.GetAnalytics)
+		})
+
+		r.Route("/certificates", func(r chi.Router) {
+			r.Use(middleware.RequireModule("operations"))
+			r.Get("/templates", h.Certificates.ListTemplates)
+			r.Post("/templates", h.Certificates.UpsertTemplate)
+			r.With(middleware.RequireRole(string(domain.RoleSuperAdmin))).Delete("/templates/{id}", h.Certificates.DeleteTemplate)
+			r.Get("/batches", h.Certificates.ListBatches)
+			r.With(idempotency).Post("/batches/sync", h.Certificates.SyncBatch)
 		})
 
 		r.Route("/uploads", func(r chi.Router) {

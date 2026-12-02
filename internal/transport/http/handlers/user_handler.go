@@ -18,28 +18,34 @@ func NewUserHandler(users *service.UserService) *UserHandler {
 }
 
 type adminUserResponse struct {
-	ID         string `json:"id"`
-	Email      string `json:"email"`
-	FullName   string `json:"fullName"`
-	Role       string `json:"role"`
-	Department string `json:"department"`
-	JobTitle   string `json:"jobTitle"`
-	Phone      string `json:"phone"`
-	Status     string `json:"status"`
-	CreatedAt  string `json:"createdAt"`
+	ID               string  `json:"id"`
+	Email            string  `json:"email"`
+	FullName         string  `json:"fullName"`
+	Role             string  `json:"role"`
+	Department       string  `json:"department"`
+	JobTitle         string  `json:"jobTitle"`
+	Phone            string  `json:"phone"`
+	Status           string  `json:"status"`
+	PrimaryWorkspace string  `json:"primaryWorkspace"`
+	AssignedModules  string  `json:"assignedModules"`
+	ActivationKey    *string `json:"activationKey,omitempty"`
+	CreatedAt        string  `json:"createdAt"`
 }
 
 func toAdminUserResponse(a *domain.Admin) adminUserResponse {
 	return adminUserResponse{
-		ID:         a.ID,
-		Email:      a.Email,
-		FullName:   a.FullName,
-		Role:       a.Role,
-		Department: a.Department,
-		JobTitle:   a.JobTitle,
-		Phone:      a.Phone,
-		Status:     a.Status,
-		CreatedAt:  a.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+		ID:               a.ID,
+		Email:            a.Email,
+		FullName:         a.FullName,
+		Role:             a.Role,
+		Department:       a.Department,
+		JobTitle:         a.JobTitle,
+		Phone:            a.Phone,
+		Status:           a.Status,
+		PrimaryWorkspace: a.PrimaryWorkspace,
+		AssignedModules:  a.AssignedModules,
+		ActivationKey:    a.ActivationKey,
+		CreatedAt:        a.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
 	}
 }
 
@@ -51,14 +57,17 @@ func (h *UserHandler) Sync(w http.ResponseWriter, r *http.Request) {
 	}
 
 	admin := &domain.Admin{
-		Email:        req.Email,
-		FullName:     req.FullName,
-		Role:         req.Role,
-		Department:   req.Department,
-		JobTitle:     req.JobTitle,
-		Phone:        req.Phone,
-		Status:       req.Status,
-		PasswordHash: "", // Delegated to Next.js enterprise auth / SSO
+		Email:            req.Email,
+		FullName:         req.FullName,
+		Role:             req.Role,
+		Department:       req.Department,
+		JobTitle:         req.JobTitle,
+		Phone:            req.Phone,
+		Status:           req.Status,
+		PrimaryWorkspace: req.PrimaryWorkspace,
+		AssignedModules:  req.AssignedModules,
+		ActivationKey:    req.ActivationKey,
+		PasswordHash:     "", // Delegated to Next.js enterprise auth / SSO
 	}
 
 	if err := h.users.SyncUser(r.Context(), admin); err != nil {

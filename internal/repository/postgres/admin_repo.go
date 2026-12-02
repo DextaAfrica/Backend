@@ -22,7 +22,7 @@ func NewAdminRepository(pool *pgxpool.Pool) *AdminRepository {
 
 const adminColumns = `
 	id, email, password_hash, full_name, role, department, job_title, phone, status,
-	assigned_modules, signature_url, failed_login_attempts, locked_until, last_login_at,
+	primary_workspace, assigned_modules, activation_key, signature_url, failed_login_attempts, locked_until, last_login_at,
 	last_login_ip, created_at, updated_at`
 
 func scanAdmin(row pgx.Row, a *domain.Admin) error {
@@ -36,7 +36,9 @@ func scanAdmin(row pgx.Row, a *domain.Admin) error {
 		&a.JobTitle,
 		&a.Phone,
 		&a.Status,
+		&a.PrimaryWorkspace,
 		&a.AssignedModules,
+		&a.ActivationKey,
 		&a.SignatureURL,
 		&a.FailedLoginAttempts,
 		&a.LockedUntil,
@@ -57,13 +59,16 @@ func (r *AdminRepository) Create(ctx context.Context, admin *domain.Admin) error
 	if admin.Status == "" {
 		admin.Status = "ACTIVE"
 	}
+	if admin.PrimaryWorkspace == "" {
+		admin.PrimaryWorkspace = "operations"
+	}
 
 	const q = `
 		INSERT INTO admins (
 			email, password_hash, full_name, role, department, job_title, phone, status,
-			assigned_modules, signature_url
+			primary_workspace, assigned_modules, activation_key, signature_url
 		)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 		RETURNING id, created_at, updated_at`
 
 	err := r.pool.QueryRow(ctx, q,
@@ -75,7 +80,9 @@ func (r *AdminRepository) Create(ctx context.Context, admin *domain.Admin) error
 		admin.JobTitle,
 		admin.Phone,
 		admin.Status,
+		admin.PrimaryWorkspace,
 		admin.AssignedModules,
+		admin.ActivationKey,
 		admin.SignatureURL,
 	).Scan(&admin.ID, &admin.CreatedAt, &admin.UpdatedAt)
 	if err != nil {
@@ -94,13 +101,16 @@ func (r *AdminRepository) Upsert(ctx context.Context, admin *domain.Admin) error
 	if admin.Status == "" {
 		admin.Status = "ACTIVE"
 	}
+	if admin.PrimaryWorkspace == "" {
+		admin.PrimaryWorkspace = "operations"
+	}
 
 	const q = `
 		INSERT INTO admins (
 			email, password_hash, full_name, role, department, job_title, phone, status,
-			assigned_modules, signature_url
+			primary_workspace, assigned_modules, activation_key, signature_url
 		)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 		ON CONFLICT (email) DO UPDATE SET
 			full_name = EXCLUDED.full_name,
 			role = EXCLUDED.role,
@@ -108,7 +118,9 @@ func (r *AdminRepository) Upsert(ctx context.Context, admin *domain.Admin) error
 			job_title = EXCLUDED.job_title,
 			phone = EXCLUDED.phone,
 			status = EXCLUDED.status,
+			primary_workspace = CASE WHEN EXCLUDED.primary_workspace <> '' THEN EXCLUDED.primary_workspace ELSE admins.primary_workspace END,
 			assigned_modules = CASE WHEN EXCLUDED.assigned_modules <> '' THEN EXCLUDED.assigned_modules ELSE admins.assigned_modules END,
+			activation_key = EXCLUDED.activation_key,
 			signature_url = COALESCE(EXCLUDED.signature_url, admins.signature_url),
 			updated_at = now()
 		RETURNING id, created_at, updated_at`
@@ -122,7 +134,9 @@ func (r *AdminRepository) Upsert(ctx context.Context, admin *domain.Admin) error
 		admin.JobTitle,
 		admin.Phone,
 		admin.Status,
+		admin.PrimaryWorkspace,
 		admin.AssignedModules,
+		admin.ActivationKey,
 		admin.SignatureURL,
 	).Scan(&admin.ID, &admin.CreatedAt, &admin.UpdatedAt)
 	if err != nil {
