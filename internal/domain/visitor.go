@@ -54,15 +54,15 @@ type VisitorFilter struct {
 }
 
 type VisitorAnalytics struct {
-	TotalToday        int                `json:"totalToday"`
-	CurrentlyOnSite   int                `json:"currentlyOnSite"`
-	CheckedOutToday   int                `json:"checkedOutToday"`
-	ScheduledToday    int                `json:"scheduledToday"`
-	WalkInToday       int                `json:"walkInToday"`
-	TotalAllTime      int                `json:"totalAllTime"`
-	ByDepartment      []DemographicCount `json:"byDepartment"`
-	ByPurpose         []DemographicCount `json:"byPurpose"`
-	HourlyArrivals    []DemographicCount `json:"hourlyArrivals"`
+	TotalToday      int                `json:"totalToday"`
+	CurrentlyOnSite int                `json:"currentlyOnSite"`
+	CheckedOutToday int                `json:"checkedOutToday"`
+	ScheduledToday  int                `json:"scheduledToday"`
+	WalkInToday     int                `json:"walkInToday"`
+	TotalAllTime    int                `json:"totalAllTime"`
+	ByDepartment    []DemographicCount `json:"byDepartment"`
+	ByPurpose       []DemographicCount `json:"byPurpose"`
+	HourlyArrivals  []DemographicCount `json:"hourlyArrivals"`
 }
 
 type VisitorRepository interface {

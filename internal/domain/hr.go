@@ -26,20 +26,20 @@ type HREmployee struct {
 }
 
 type HRAnalytics struct {
-	TotalEmployees       int                `json:"totalEmployees"`
-	ActiveEmployees      int                `json:"activeEmployees"`
-	ProbationDueCount    int                `json:"probationDueCount"`
-	OpenRequisitions     int                `json:"openRequisitions"`
-	PendingLeaves        int                `json:"pendingLeaves"`
-	PresentToday         int                `json:"presentToday"`
-	LateToday            int                `json:"lateToday"`
-	OpenDisciplinary     int                `json:"openDisciplinary"`
-	UpcomingCompliance   int                `json:"upcomingCompliance"`
-	ByDepartment         []DemographicCount `json:"byDepartment"`
-	AttendanceBreakdown  []DemographicCount `json:"attendanceBreakdown"`
-	LeaveByCategory      []DemographicCount `json:"leaveByCategory"`
-	RecruitmentFunnel    []DemographicCount `json:"recruitmentFunnel"`
-	PayrollTrend         []PayrollTrendItem `json:"payrollTrend"`
+	TotalEmployees      int                `json:"totalEmployees"`
+	ActiveEmployees     int                `json:"activeEmployees"`
+	ProbationDueCount   int                `json:"probationDueCount"`
+	OpenRequisitions    int                `json:"openRequisitions"`
+	PendingLeaves       int                `json:"pendingLeaves"`
+	PresentToday        int                `json:"presentToday"`
+	LateToday           int                `json:"lateToday"`
+	OpenDisciplinary    int                `json:"openDisciplinary"`
+	UpcomingCompliance  int                `json:"upcomingCompliance"`
+	ByDepartment        []DemographicCount `json:"byDepartment"`
+	AttendanceBreakdown []DemographicCount `json:"attendanceBreakdown"`
+	LeaveByCategory     []DemographicCount `json:"leaveByCategory"`
+	RecruitmentFunnel   []DemographicCount `json:"recruitmentFunnel"`
+	PayrollTrend        []PayrollTrendItem `json:"payrollTrend"`
 }
 
 type PayrollTrendItem struct {

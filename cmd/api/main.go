@@ -195,17 +195,17 @@ func buildRepositories(pool *pgxpool.Pool, jwtSecret string) repositories {
 // services groups every service constructed against the repositories above
 // plus cross-cutting collaborators (revalidation, newsletter forwarding).
 type services struct {
-	Auth       *service.AuthService
-	Content    *service.ContentService
-	Portfolio  *service.PortfolioService
-	Journal    *service.JournalService
-	Career     *service.CareerService
-	Enquiry    *service.EnquiryService
-	Newsletter *service.NewsletterService
-	Forms      *service.FormService
-	Visitors   *service.VisitorService
-	VisitorReports *service.VisitorReportService
-	User       *service.UserService
+	Auth               *service.AuthService
+	Content            *service.ContentService
+	Portfolio          *service.PortfolioService
+	Journal            *service.JournalService
+	Career             *service.CareerService
+	Enquiry            *service.EnquiryService
+	Newsletter         *service.NewsletterService
+	Forms              *service.FormService
+	Visitors           *service.VisitorService
+	VisitorReports     *service.VisitorReportService
+	User               *service.UserService
 	Audit              *service.AuditService
 	Storage            storage.Service
 	ProductionApproval *service.ProductionApprovalService
