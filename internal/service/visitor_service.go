@@ -142,6 +142,17 @@ func (s *VisitorService) AdminCheckOut(ctx context.Context, id string, adminEmai
 	return updated, nil
 }
 
+func (s *VisitorService) Delete(ctx context.Context, id string) error {
+	err := s.repo.Delete(ctx, id)
+	if errors.Is(err, domain.ErrNotFound) {
+		return apperror.NotFound("visitor")
+	}
+	if err != nil {
+		return apperror.Internal(fmt.Errorf("visitor_service: delete: %w", err))
+	}
+	return nil
+}
+
 func (s *VisitorService) List(ctx context.Context, filter domain.VisitorFilter) (domain.PageResult[domain.Visitor], error) {
 	res, err := s.repo.List(ctx, filter)
 	if err != nil {

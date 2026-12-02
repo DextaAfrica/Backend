@@ -77,6 +77,9 @@ func (m *mockVisitorRepoForReports) FindActiveByContact(ctx context.Context, id 
 func (m *mockVisitorRepoForReports) CheckOut(ctx context.Context, id, by string) (*domain.Visitor, error) {
 	return nil, nil
 }
+func (m *mockVisitorRepoForReports) Delete(ctx context.Context, id string) error {
+	return nil
+}
 func (m *mockVisitorRepoForReports) List(ctx context.Context, filter domain.VisitorFilter) (domain.PageResult[domain.Visitor], error) {
 	return domain.PageResult[domain.Visitor]{
 		Items:      m.visitors,
