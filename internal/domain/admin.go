@@ -20,7 +20,9 @@ type Admin struct {
 	JobTitle            string     `json:"jobTitle"`
 	Phone               string     `json:"phone"`
 	Status              string     `json:"status"`
+	PrimaryWorkspace    string     `json:"primaryWorkspace"`
 	AssignedModules     string     `json:"assignedModules"`
+	ActivationKey       *string    `json:"activationKey,omitempty"`
 	SignatureURL        *string    `json:"signatureUrl,omitempty"`
 	FailedLoginAttempts int        `json:"failedLoginAttempts"`
 	LockedUntil         *time.Time `json:"lockedUntil,omitempty"`

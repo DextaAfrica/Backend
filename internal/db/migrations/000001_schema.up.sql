@@ -20,6 +20,8 @@ CREATE TABLE admins (
     phone             TEXT NOT NULL DEFAULT '',
     status            TEXT NOT NULL DEFAULT 'ACTIVE',
     assigned_modules  TEXT NOT NULL DEFAULT '["operations","approvals","personal"]',
+    primary_workspace TEXT NOT NULL DEFAULT 'operations',
+    activation_key    TEXT,
     signature_url     TEXT,
     failed_login_attempts INTEGER NOT NULL DEFAULT 0,
     locked_until      TIMESTAMPTZ,
@@ -31,6 +33,7 @@ CREATE TABLE admins (
 
 CREATE INDEX idx_admins_role ON admins (role);
 CREATE INDEX idx_admins_department ON admins (department);
+CREATE INDEX idx_admins_primary_workspace ON admins (primary_workspace);
 
 -- ── Admin Session Vault (Dual Token & Token Reuse Detection) ─────────────
 CREATE TABLE admin_sessions (
