@@ -34,6 +34,7 @@ type Handlers struct {
 	Visitors           *handlers.VisitorHandler
 	HR                 *handlers.HRHandler
 	Certificates       *handlers.CertificateHandler
+	ITGovernance       *handlers.ITGovernanceHandler
 	Users              *handlers.UserHandler
 	Audit              *handlers.AuditHandler
 	Storage            *handlers.StorageHandler
@@ -248,6 +249,13 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 			r.With(middleware.RequireRole(string(domain.RoleSuperAdmin))).Delete("/templates/{id}", h.Certificates.DeleteTemplate)
 			r.Get("/batches", h.Certificates.ListBatches)
 			r.With(idempotency).Post("/batches/sync", h.Certificates.SyncBatch)
+		})
+
+		r.Route("/it", func(r chi.Router) {
+			r.Get("/credentials", h.ITGovernance.ListCredentialRequests)
+			r.Post("/credentials/sync", h.ITGovernance.SyncCredentialRequest)
+			r.Get("/alerts", h.ITGovernance.ListSecurityAlerts)
+			r.Post("/alerts/sync", h.ITGovernance.SyncSecurityAlert)
 		})
 
 		r.Route("/uploads", func(r chi.Router) {

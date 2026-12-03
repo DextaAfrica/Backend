@@ -113,6 +113,7 @@ func run() error {
 		DashboardAccess:    handlers.NewDashboardAccessHandler(services.DashboardAccess),
 		HR:                 handlers.NewHRHandler(services.HR),
 		Certificates:       handlers.NewCertificateHandler(services.Certificates),
+		ITGovernance:       handlers.NewITGovernanceHandler(services.ITGovernance),
 	}
 
 	router := transporthttp.NewRouter(cfg, pool, h, repos.Idempotency)
@@ -171,6 +172,7 @@ type repositories struct {
 	DashboardAccess     *postgres.DashboardAccessRepository
 	HR                  *postgres.HRRepository
 	Certificates        *postgres.CertificateRepository
+	ITGovernance        *postgres.ITGovernanceRepository
 }
 
 func buildRepositories(pool *pgxpool.Pool, jwtSecret string) repositories {
@@ -192,6 +194,7 @@ func buildRepositories(pool *pgxpool.Pool, jwtSecret string) repositories {
 		DashboardAccess:     postgres.NewDashboardAccessRepository(pool),
 		HR:                  postgres.NewHRRepository(pool),
 		Certificates:        postgres.NewCertificateRepository(pool),
+		ITGovernance:        postgres.NewITGovernanceRepository(pool),
 	}
 }
 
@@ -215,6 +218,7 @@ type services struct {
 	DashboardAccess    *service.DashboardAccessService
 	HR                 *service.HRService
 	Certificates       *service.CertificateService
+	ITGovernance       *service.ITGovernanceService
 }
 
 func buildServices(cfg *config.Config, repos repositories) services {
@@ -240,5 +244,6 @@ func buildServices(cfg *config.Config, repos repositories) services {
 		DashboardAccess:    service.NewDashboardAccessService(repos.DashboardAccess, repos.Audit, repos.Admins),
 		HR:                 service.NewHRService(repos.HR),
 		Certificates:       service.NewCertificateService(repos.Certificates),
+		ITGovernance:       service.NewITGovernanceService(repos.ITGovernance),
 	}
 }
