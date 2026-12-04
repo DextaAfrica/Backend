@@ -20,6 +20,8 @@ DROP TRIGGER IF EXISTS trg_admin_sessions_updated_at ON admin_sessions;
 DROP TRIGGER IF EXISTS trg_admins_updated_at ON admins;
 DROP FUNCTION IF EXISTS set_updated_at();
 
+DROP TABLE IF EXISTS it_security_alerts;
+DROP TABLE IF EXISTS it_credential_requests;
 DROP TABLE IF EXISTS certificate_recipients;
 DROP TABLE IF EXISTS certificate_batches;
 DROP TABLE IF EXISTS certificate_templates;

@@ -22,7 +22,7 @@ func NewAdminRepository(pool *pgxpool.Pool) *AdminRepository {
 
 const adminColumns = `
 	id, email, password_hash, full_name, role, department, job_title, phone, status,
-	primary_workspace, assigned_modules, activation_key, signature_url, failed_login_attempts, locked_until, last_login_at,
+	primary_workspace, position_tier, role_blueprint, permissions_json::text, assigned_modules, activation_key, signature_url, failed_login_attempts, locked_until, last_login_at,
 	last_login_ip, created_at, updated_at`
 
 func scanAdmin(row pgx.Row, a *domain.Admin) error {
@@ -37,6 +37,9 @@ func scanAdmin(row pgx.Row, a *domain.Admin) error {
 		&a.Phone,
 		&a.Status,
 		&a.PrimaryWorkspace,
+		&a.PositionTier,
+		&a.RoleBlueprint,
+		&a.PermissionsJSON,
 		&a.AssignedModules,
 		&a.ActivationKey,
 		&a.SignatureURL,
@@ -62,13 +65,19 @@ func (r *AdminRepository) Create(ctx context.Context, admin *domain.Admin) error
 	if admin.PrimaryWorkspace == "" {
 		admin.PrimaryWorkspace = "operations"
 	}
+	if admin.PositionTier == "" {
+		admin.PositionTier = "MANAGER"
+	}
+	if admin.PermissionsJSON == "" {
+		admin.PermissionsJSON = "[]"
+	}
 
 	const q = `
 		INSERT INTO admins (
 			email, password_hash, full_name, role, department, job_title, phone, status,
-			primary_workspace, assigned_modules, activation_key, signature_url
+			primary_workspace, position_tier, role_blueprint, permissions_json, assigned_modules, activation_key, signature_url
 		)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, $13, $14, $15)
 		RETURNING id, created_at, updated_at`
 
 	err := r.pool.QueryRow(ctx, q,
@@ -81,6 +90,9 @@ func (r *AdminRepository) Create(ctx context.Context, admin *domain.Admin) error
 		admin.Phone,
 		admin.Status,
 		admin.PrimaryWorkspace,
+		admin.PositionTier,
+		admin.RoleBlueprint,
+		admin.PermissionsJSON,
 		admin.AssignedModules,
 		admin.ActivationKey,
 		admin.SignatureURL,
@@ -104,13 +116,19 @@ func (r *AdminRepository) Upsert(ctx context.Context, admin *domain.Admin) error
 	if admin.PrimaryWorkspace == "" {
 		admin.PrimaryWorkspace = "operations"
 	}
+	if admin.PositionTier == "" {
+		admin.PositionTier = "MANAGER"
+	}
+	if admin.PermissionsJSON == "" {
+		admin.PermissionsJSON = "[]"
+	}
 
 	const q = `
 		INSERT INTO admins (
 			email, password_hash, full_name, role, department, job_title, phone, status,
-			primary_workspace, assigned_modules, activation_key, signature_url
+			primary_workspace, position_tier, role_blueprint, permissions_json, assigned_modules, activation_key, signature_url
 		)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, $13, $14, $15)
 		ON CONFLICT (email) DO UPDATE SET
 			full_name = EXCLUDED.full_name,
 			role = EXCLUDED.role,
@@ -119,6 +137,9 @@ func (r *AdminRepository) Upsert(ctx context.Context, admin *domain.Admin) error
 			phone = EXCLUDED.phone,
 			status = EXCLUDED.status,
 			primary_workspace = CASE WHEN EXCLUDED.primary_workspace <> '' THEN EXCLUDED.primary_workspace ELSE admins.primary_workspace END,
+			position_tier = CASE WHEN EXCLUDED.position_tier <> '' THEN EXCLUDED.position_tier ELSE admins.position_tier END,
+			role_blueprint = CASE WHEN EXCLUDED.role_blueprint <> '' THEN EXCLUDED.role_blueprint ELSE admins.role_blueprint END,
+			permissions_json = CASE WHEN EXCLUDED.permissions_json <> '[]'::jsonb THEN EXCLUDED.permissions_json ELSE admins.permissions_json END,
 			assigned_modules = CASE WHEN EXCLUDED.assigned_modules <> '' THEN EXCLUDED.assigned_modules ELSE admins.assigned_modules END,
 			activation_key = EXCLUDED.activation_key,
 			signature_url = COALESCE(EXCLUDED.signature_url, admins.signature_url),
@@ -135,6 +156,9 @@ func (r *AdminRepository) Upsert(ctx context.Context, admin *domain.Admin) error
 		admin.Phone,
 		admin.Status,
 		admin.PrimaryWorkspace,
+		admin.PositionTier,
+		admin.RoleBlueprint,
+		admin.PermissionsJSON,
 		admin.AssignedModules,
 		admin.ActivationKey,
 		admin.SignatureURL,

@@ -252,10 +252,11 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 		})
 
 		r.Route("/it", func(r chi.Router) {
+			r.Use(middleware.RequireModule("it"))
 			r.Get("/credentials", h.ITGovernance.ListCredentialRequests)
-			r.Post("/credentials/sync", h.ITGovernance.SyncCredentialRequest)
+			r.With(idempotency).Post("/credentials/sync", h.ITGovernance.SyncCredentialRequest)
 			r.Get("/alerts", h.ITGovernance.ListSecurityAlerts)
-			r.Post("/alerts/sync", h.ITGovernance.SyncSecurityAlert)
+			r.With(idempotency).Post("/alerts/sync", h.ITGovernance.SyncSecurityAlert)
 		})
 
 		r.Route("/uploads", func(r chi.Router) {

@@ -27,6 +27,9 @@ type adminUserResponse struct {
 	Phone            string  `json:"phone"`
 	Status           string  `json:"status"`
 	PrimaryWorkspace string  `json:"primaryWorkspace"`
+	PositionTier     string  `json:"positionTier"`
+	RoleBlueprint    string  `json:"roleBlueprint"`
+	PermissionsJSON  string  `json:"permissionsJson"`
 	AssignedModules  string  `json:"assignedModules"`
 	ActivationKey    *string `json:"activationKey,omitempty"`
 	CreatedAt        string  `json:"createdAt"`
@@ -43,6 +46,9 @@ func toAdminUserResponse(a *domain.Admin) adminUserResponse {
 		Phone:            a.Phone,
 		Status:           a.Status,
 		PrimaryWorkspace: a.PrimaryWorkspace,
+		PositionTier:     a.PositionTier,
+		RoleBlueprint:    a.RoleBlueprint,
+		PermissionsJSON:  a.PermissionsJSON,
 		AssignedModules:  a.AssignedModules,
 		ActivationKey:    a.ActivationKey,
 		CreatedAt:        a.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
@@ -65,6 +71,9 @@ func (h *UserHandler) Sync(w http.ResponseWriter, r *http.Request) {
 		Phone:            req.Phone,
 		Status:           req.Status,
 		PrimaryWorkspace: req.PrimaryWorkspace,
+		PositionTier:     req.PositionTier,
+		RoleBlueprint:    req.RoleBlueprint,
+		PermissionsJSON:  req.PermissionsJSON,
 		AssignedModules:  req.AssignedModules,
 		ActivationKey:    req.ActivationKey,
 		PasswordHash:     "", // Delegated to Next.js enterprise auth / SSO
