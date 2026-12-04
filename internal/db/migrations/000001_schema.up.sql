@@ -9,7 +9,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 -- ── Admins & Team Members ──────────────────────────────────────────────────
 -- Comprehensive administrator and employee identity store with role-based
 -- routing, departmental tagging, and operational telemetry.
-CREATE TABLE admins (
+CREATE TABLE IF NOT EXISTS admins (
     id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     email             TEXT NOT NULL UNIQUE,
     password_hash     TEXT NOT NULL,
@@ -34,14 +34,33 @@ CREATE TABLE admins (
     updated_at        TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_admins_role ON admins (role);
-CREATE INDEX idx_admins_department ON admins (department);
-CREATE INDEX idx_admins_primary_workspace ON admins (primary_workspace);
-CREATE INDEX idx_admins_position_tier ON admins (position_tier);
-CREATE INDEX idx_admins_role_blueprint ON admins (role_blueprint);
+ALTER TABLE admins
+    ADD COLUMN IF NOT EXISTS full_name TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'ADMIN',
+    ADD COLUMN IF NOT EXISTS department TEXT NOT NULL DEFAULT 'OPERATIONS',
+    ADD COLUMN IF NOT EXISTS job_title TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS phone TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'ACTIVE',
+    ADD COLUMN IF NOT EXISTS assigned_modules TEXT NOT NULL DEFAULT '["operations","approvals","personal"]',
+    ADD COLUMN IF NOT EXISTS primary_workspace TEXT NOT NULL DEFAULT 'operations',
+    ADD COLUMN IF NOT EXISTS position_tier TEXT NOT NULL DEFAULT 'MANAGER',
+    ADD COLUMN IF NOT EXISTS role_blueprint TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS permissions_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+    ADD COLUMN IF NOT EXISTS activation_key TEXT,
+    ADD COLUMN IF NOT EXISTS signature_url TEXT,
+    ADD COLUMN IF NOT EXISTS failed_login_attempts INTEGER NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS last_login_ip TEXT NOT NULL DEFAULT '';
+
+CREATE INDEX IF NOT EXISTS idx_admins_role ON admins (role);
+CREATE INDEX IF NOT EXISTS idx_admins_department ON admins (department);
+CREATE INDEX IF NOT EXISTS idx_admins_primary_workspace ON admins (primary_workspace);
+CREATE INDEX IF NOT EXISTS idx_admins_position_tier ON admins (position_tier);
+CREATE INDEX IF NOT EXISTS idx_admins_role_blueprint ON admins (role_blueprint);
 
 -- ── Admin Session Vault (Dual Token & Token Reuse Detection) ─────────────
-CREATE TABLE admin_sessions (
+CREATE TABLE IF NOT EXISTS admin_sessions (
     id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     admin_id     UUID NOT NULL REFERENCES admins(id) ON DELETE CASCADE,
     token_hash   TEXT NOT NULL UNIQUE,
@@ -53,12 +72,12 @@ CREATE TABLE admin_sessions (
     updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_admin_sessions_token_hash ON admin_sessions (token_hash);
-CREATE INDEX idx_admin_sessions_admin_id ON admin_sessions (admin_id);
-CREATE INDEX idx_admin_sessions_expires_at ON admin_sessions (expires_at);
+CREATE INDEX IF NOT EXISTS idx_admin_sessions_token_hash ON admin_sessions (token_hash);
+CREATE INDEX IF NOT EXISTS idx_admin_sessions_admin_id ON admin_sessions (admin_id);
+CREATE INDEX IF NOT EXISTS idx_admin_sessions_expires_at ON admin_sessions (expires_at);
 
 -- ── Idempotency Keys (Financial-Grade Replay Protection) ─────────────────
-CREATE TABLE idempotency_keys (
+CREATE TABLE IF NOT EXISTS idempotency_keys (
     key               TEXT PRIMARY KEY,
     request_path      TEXT NOT NULL,
     request_method    VARCHAR(16) NOT NULL,
@@ -69,12 +88,12 @@ CREATE TABLE idempotency_keys (
     created_at        TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_idempotency_keys_locked ON idempotency_keys (locked_until);
+CREATE INDEX IF NOT EXISTS idx_idempotency_keys_locked ON idempotency_keys (locked_until);
 
 -- ── Pages ────────────────────────────────────────────────────────────────
 -- Flexible, JSONB-bodied content for every singleton editorial page (home,
 -- about, lifestyle, careers landing, contact, and the static legal pages).
-CREATE TABLE pages (
+CREATE TABLE IF NOT EXISTS pages (
     id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     key              TEXT NOT NULL UNIQUE,
     title            TEXT NOT NULL DEFAULT '',
@@ -86,10 +105,10 @@ CREATE TABLE pages (
     updated_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_pages_key ON pages (key);
+CREATE INDEX IF NOT EXISTS idx_pages_key ON pages (key);
 
 -- ── Portfolio Developments ───────────────────────────────────────────────
-CREATE TABLE portfolio_developments (
+CREATE TABLE IF NOT EXISTS portfolio_developments (
     id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     slug              TEXT NOT NULL UNIQUE,
     name              TEXT NOT NULL,
@@ -110,11 +129,11 @@ CREATE TABLE portfolio_developments (
     CONSTRAINT chk_portfolio_status CHECK (status IN ('planning', 'under_construction', 'completed'))
 );
 
-CREATE INDEX idx_portfolio_slug ON portfolio_developments (slug);
-CREATE INDEX idx_portfolio_published ON portfolio_developments (published, display_order);
+CREATE INDEX IF NOT EXISTS idx_portfolio_slug ON portfolio_developments (slug);
+CREATE INDEX IF NOT EXISTS idx_portfolio_published ON portfolio_developments (published, display_order);
 
 -- ── Journal Articles ─────────────────────────────────────────────────────
-CREATE TABLE journal_articles (
+CREATE TABLE IF NOT EXISTS journal_articles (
     id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     slug              TEXT NOT NULL UNIQUE,
     title             TEXT NOT NULL,
@@ -131,11 +150,11 @@ CREATE TABLE journal_articles (
     updated_at        TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_journal_slug ON journal_articles (slug);
-CREATE INDEX idx_journal_published ON journal_articles (published, published_at DESC);
+CREATE INDEX IF NOT EXISTS idx_journal_slug ON journal_articles (slug);
+CREATE INDEX IF NOT EXISTS idx_journal_published ON journal_articles (published, published_at DESC);
 
 -- ── Career Listings ──────────────────────────────────────────────────────
-CREATE TABLE career_listings (
+CREATE TABLE IF NOT EXISTS career_listings (
     id                    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     slug                  TEXT NOT NULL UNIQUE,
     title                 TEXT NOT NULL,
@@ -150,12 +169,12 @@ CREATE TABLE career_listings (
     updated_at            TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_career_listings_slug ON career_listings (slug);
-CREATE INDEX idx_career_listings_published ON career_listings (published);
-CREATE INDEX idx_career_listings_status ON career_listings (status);
+CREATE INDEX IF NOT EXISTS idx_career_listings_slug ON career_listings (slug);
+CREATE INDEX IF NOT EXISTS idx_career_listings_published ON career_listings (published);
+CREATE INDEX IF NOT EXISTS idx_career_listings_status ON career_listings (status);
 
 -- ── Career Inquiries & Applications ──────────────────────────────────────
-CREATE TABLE career_inquiries (
+CREATE TABLE IF NOT EXISTS career_inquiries (
     id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     career_listing_id  UUID NOT NULL REFERENCES career_listings(id) ON DELETE CASCADE,
     applicant_name     TEXT NOT NULL,
@@ -167,11 +186,11 @@ CREATE TABLE career_inquiries (
     created_at         TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_career_inquiries_listing_id ON career_inquiries (career_listing_id);
-CREATE INDEX idx_career_inquiries_created_at ON career_inquiries (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_career_inquiries_listing_id ON career_inquiries (career_listing_id);
+CREATE INDEX IF NOT EXISTS idx_career_inquiries_created_at ON career_inquiries (created_at DESC);
 
 -- ── Enquiries & Pipeline Inquiries ───────────────────────────────────────
-CREATE TABLE enquiries (
+CREATE TABLE IF NOT EXISTS enquiries (
     id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name         TEXT NOT NULL,
     email        TEXT NOT NULL,
@@ -184,11 +203,11 @@ CREATE TABLE enquiries (
     CONSTRAINT chk_enquiry_status CHECK (status IN ('new', 'read', 'in_progress', 'resolved', 'archived'))
 );
 
-CREATE INDEX idx_enquiries_created_at ON enquiries (created_at DESC);
-CREATE INDEX idx_enquiries_status ON enquiries (status);
+CREATE INDEX IF NOT EXISTS idx_enquiries_created_at ON enquiries (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_enquiries_status ON enquiries (status);
 
 -- ── Newsletter Subscribers ───────────────────────────────────────────────
-CREATE TABLE newsletter_subscribers (
+CREATE TABLE IF NOT EXISTS newsletter_subscribers (
     id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     email            TEXT NOT NULL UNIQUE,
     status           TEXT NOT NULL DEFAULT 'subscribed',
@@ -198,10 +217,10 @@ CREATE TABLE newsletter_subscribers (
     CONSTRAINT chk_newsletter_status CHECK (status IN ('subscribed', 'unsubscribed'))
 );
 
-CREATE INDEX idx_newsletter_email ON newsletter_subscribers (email);
+CREATE INDEX IF NOT EXISTS idx_newsletter_email ON newsletter_subscribers (email);
 
 -- ── Custom Forms and Registration Portals ─────────────────────────────────
-CREATE TABLE custom_forms (
+CREATE TABLE IF NOT EXISTS custom_forms (
     id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     slug             TEXT NOT NULL UNIQUE,
     title            TEXT NOT NULL,
@@ -219,10 +238,10 @@ CREATE TABLE custom_forms (
     updated_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_custom_forms_slug ON custom_forms (slug);
-CREATE INDEX idx_custom_forms_type ON custom_forms (form_type);
+CREATE INDEX IF NOT EXISTS idx_custom_forms_slug ON custom_forms (slug);
+CREATE INDEX IF NOT EXISTS idx_custom_forms_type ON custom_forms (form_type);
 
-CREATE TABLE form_submissions (
+CREATE TABLE IF NOT EXISTS form_submissions (
     id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     form_id          UUID NOT NULL REFERENCES custom_forms(id) ON DELETE CASCADE,
     full_name        TEXT NOT NULL,
@@ -238,13 +257,13 @@ CREATE TABLE form_submissions (
     created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_form_submissions_form_id ON form_submissions (form_id);
-CREATE INDEX idx_form_submissions_email ON form_submissions (email);
-CREATE INDEX idx_form_submissions_category ON form_submissions (category);
-CREATE INDEX idx_form_submissions_created_at ON form_submissions (created_at);
+CREATE INDEX IF NOT EXISTS idx_form_submissions_form_id ON form_submissions (form_id);
+CREATE INDEX IF NOT EXISTS idx_form_submissions_email ON form_submissions (email);
+CREATE INDEX IF NOT EXISTS idx_form_submissions_category ON form_submissions (category);
+CREATE INDEX IF NOT EXISTS idx_form_submissions_created_at ON form_submissions (created_at);
 
 -- ── Transactional Outbox (Zero Data Loss) ──────────────────────────────────
-CREATE TABLE outbox_events (
+CREATE TABLE IF NOT EXISTS outbox_events (
     id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     event_type     TEXT NOT NULL,
     aggregate_type TEXT NOT NULL,
@@ -260,10 +279,10 @@ CREATE TABLE outbox_events (
     CONSTRAINT chk_outbox_status CHECK (status IN ('PENDING', 'PROCESSING', 'PROCESSED', 'FAILED'))
 );
 
-CREATE INDEX idx_outbox_status ON outbox_events (status, created_at);
+CREATE INDEX IF NOT EXISTS idx_outbox_status ON outbox_events (status, created_at);
 
 -- ── Immutable Enterprise Audit Logs (Cryptographic HMAC Chained) ─────────
-CREATE TABLE audit_logs (
+CREATE TABLE IF NOT EXISTS audit_logs (
     id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     actor_id       TEXT,
     actor_email    TEXT,
@@ -278,13 +297,17 @@ CREATE TABLE audit_logs (
     created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_audit_logs_action ON audit_logs (action);
-CREATE INDEX idx_audit_logs_created_at ON audit_logs (created_at DESC);
-CREATE INDEX idx_audit_logs_actor_id ON audit_logs (actor_id);
-CREATE INDEX idx_audit_logs_record_hash ON audit_logs (record_hash);
+ALTER TABLE audit_logs
+    ADD COLUMN IF NOT EXISTS prev_hash TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS record_hash TEXT NOT NULL DEFAULT '';
+
+CREATE INDEX IF NOT EXISTS idx_audit_logs_action ON audit_logs (action);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON audit_logs (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_actor_id ON audit_logs (actor_id);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_record_hash ON audit_logs (record_hash);
 
 -- ── Production Release Requests (2-Stage Approval Architecture) ───────────
-CREATE TABLE production_release_requests (
+CREATE TABLE IF NOT EXISTS production_release_requests (
     id                TEXT PRIMARY KEY,
     ticket_number     VARCHAR(64) NOT NULL UNIQUE,
     title             VARCHAR(255) NOT NULL,
@@ -307,13 +330,13 @@ CREATE TABLE production_release_requests (
     updated_at        TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_prod_release_status ON production_release_requests (status);
-CREATE INDEX idx_prod_release_created_at ON production_release_requests (created_at DESC);
-CREATE INDEX idx_prod_release_admin_id ON production_release_requests (admin_id);
+CREATE INDEX IF NOT EXISTS idx_prod_release_status ON production_release_requests (status);
+CREATE INDEX IF NOT EXISTS idx_prod_release_created_at ON production_release_requests (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_prod_release_admin_id ON production_release_requests (admin_id);
 
 -- ── Dashboard Access Requests ─────────────────────────────────────────────
 -- IT governance and role-based access requests with verified digital signatures.
-CREATE TABLE dashboard_access_requests (
+CREATE TABLE IF NOT EXISTS dashboard_access_requests (
     id                TEXT PRIMARY KEY,
     ticket_number     VARCHAR(64) NOT NULL UNIQUE,
     user_id           TEXT NOT NULL,
@@ -335,12 +358,12 @@ CREATE TABLE dashboard_access_requests (
     updated_at        TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_dash_req_status ON dashboard_access_requests (status);
-CREATE INDEX idx_dash_req_user_id ON dashboard_access_requests (user_id);
-CREATE INDEX idx_dash_req_created_at ON dashboard_access_requests (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_dash_req_status ON dashboard_access_requests (status);
+CREATE INDEX IF NOT EXISTS idx_dash_req_user_id ON dashboard_access_requests (user_id);
+CREATE INDEX IF NOT EXISTS idx_dash_req_created_at ON dashboard_access_requests (created_at DESC);
 
 -- ── Visitor Management System ──────────────────────────────────────────────
-CREATE TABLE visitors (
+CREATE TABLE IF NOT EXISTS visitors (
     id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     pass_code         TEXT NOT NULL UNIQUE,
     full_name         TEXT NOT NULL,
@@ -370,16 +393,16 @@ CREATE TABLE visitors (
     CONSTRAINT chk_visitors_status CHECK (status IN ('checked_in', 'checked_out'))
 );
 
-CREATE INDEX idx_visitors_pass_code ON visitors (pass_code);
-CREATE INDEX idx_visitors_status ON visitors (status);
-CREATE INDEX idx_visitors_visit_date ON visitors (visit_date);
-CREATE INDEX idx_visitors_department ON visitors (department);
-CREATE INDEX idx_visitors_email ON visitors (email);
-CREATE INDEX idx_visitors_phone ON visitors (phone);
-CREATE INDEX idx_visitors_check_in_at ON visitors (check_in_at DESC);
+CREATE INDEX IF NOT EXISTS idx_visitors_pass_code ON visitors (pass_code);
+CREATE INDEX IF NOT EXISTS idx_visitors_status ON visitors (status);
+CREATE INDEX IF NOT EXISTS idx_visitors_visit_date ON visitors (visit_date);
+CREATE INDEX IF NOT EXISTS idx_visitors_department ON visitors (department);
+CREATE INDEX IF NOT EXISTS idx_visitors_email ON visitors (email);
+CREATE INDEX IF NOT EXISTS idx_visitors_phone ON visitors (phone);
+CREATE INDEX IF NOT EXISTS idx_visitors_check_in_at ON visitors (check_in_at DESC);
 
 -- ── Automated Visitor Report Scheduling & Delivery Ledger ─────────────────
-CREATE TABLE visitor_report_schedules (
+CREATE TABLE IF NOT EXISTS visitor_report_schedules (
     id                VARCHAR(64) PRIMARY KEY,
     title             VARCHAR(255) NOT NULL DEFAULT 'Visitor Check-in Digest',
     cadence           VARCHAR(32) NOT NULL DEFAULT 'WEEKLY', -- 'WEEKLY', 'MONTHLY'
@@ -393,9 +416,9 @@ CREATE TABLE visitor_report_schedules (
     updated_at        TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_visitor_report_schedules_next_run ON visitor_report_schedules (is_active, next_run_at);
+CREATE INDEX IF NOT EXISTS idx_visitor_report_schedules_next_run ON visitor_report_schedules (is_active, next_run_at);
 
-CREATE TABLE visitor_report_deliveries (
+CREATE TABLE IF NOT EXISTS visitor_report_deliveries (
     id               VARCHAR(64) PRIMARY KEY,
     schedule_id      VARCHAR(64) NOT NULL,
     title            VARCHAR(255) NOT NULL,
@@ -409,10 +432,10 @@ CREATE TABLE visitor_report_deliveries (
     sent_at          TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_visitor_report_deliveries_sent_at ON visitor_report_deliveries (sent_at DESC);
+CREATE INDEX IF NOT EXISTS idx_visitor_report_deliveries_sent_at ON visitor_report_deliveries (sent_at DESC);
 
 -- ── Enterprise HR Operational Workflow System ─────────────────────────────
-CREATE TABLE hr_employees (
+CREATE TABLE IF NOT EXISTS hr_employees (
     id                   UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     employee_number      TEXT NOT NULL UNIQUE,
     full_name            TEXT NOT NULL,
@@ -436,10 +459,10 @@ CREATE TABLE hr_employees (
     updated_at           TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_hr_employees_department ON hr_employees (department);
-CREATE INDEX idx_hr_employees_status ON hr_employees (status);
+CREATE INDEX IF NOT EXISTS idx_hr_employees_department ON hr_employees (department);
+CREATE INDEX IF NOT EXISTS idx_hr_employees_status ON hr_employees (status);
 
-CREATE TABLE hr_manpower_requisitions (
+CREATE TABLE IF NOT EXISTS hr_manpower_requisitions (
     id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     reference        TEXT NOT NULL UNIQUE,
     department       TEXT NOT NULL,
@@ -457,9 +480,9 @@ CREATE TABLE hr_manpower_requisitions (
     updated_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_hr_manpower_requisitions_status ON hr_manpower_requisitions (status);
+CREATE INDEX IF NOT EXISTS idx_hr_manpower_requisitions_status ON hr_manpower_requisitions (status);
 
-CREATE TABLE hr_job_candidates (
+CREATE TABLE IF NOT EXISTS hr_job_candidates (
     id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     requisition_id   UUID REFERENCES hr_manpower_requisitions(id) ON DELETE SET NULL,
     full_name        TEXT NOT NULL,
@@ -474,9 +497,9 @@ CREATE TABLE hr_job_candidates (
     updated_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_hr_job_candidates_stage ON hr_job_candidates (stage);
+CREATE INDEX IF NOT EXISTS idx_hr_job_candidates_stage ON hr_job_candidates (stage);
 
-CREATE TABLE hr_employment_history (
+CREATE TABLE IF NOT EXISTS hr_employment_history (
     id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     employee_id    UUID NOT NULL REFERENCES hr_employees(id) ON DELETE CASCADE,
     change_type    TEXT NOT NULL,
@@ -488,7 +511,7 @@ CREATE TABLE hr_employment_history (
     created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE hr_attendance_records (
+CREATE TABLE IF NOT EXISTS hr_attendance_records (
     id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     employee_id       UUID NOT NULL REFERENCES hr_employees(id) ON DELETE CASCADE,
     date              TEXT NOT NULL,
@@ -503,7 +526,7 @@ CREATE TABLE hr_attendance_records (
     UNIQUE (employee_id, date)
 );
 
-CREATE TABLE hr_leave_requests (
+CREATE TABLE IF NOT EXISTS hr_leave_requests (
     id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     employee_email TEXT NOT NULL,
     employee_name  TEXT NOT NULL,
@@ -520,9 +543,9 @@ CREATE TABLE hr_leave_requests (
     updated_at     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_hr_leave_requests_status ON hr_leave_requests (status);
+CREATE INDEX IF NOT EXISTS idx_hr_leave_requests_status ON hr_leave_requests (status);
 
-CREATE TABLE hr_payroll_runs (
+CREATE TABLE IF NOT EXISTS hr_payroll_runs (
     id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     period           TEXT NOT NULL UNIQUE,
     title            TEXT NOT NULL,
@@ -540,7 +563,7 @@ CREATE TABLE hr_payroll_runs (
     updated_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE hr_payroll_items (
+CREATE TABLE IF NOT EXISTS hr_payroll_items (
     id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     payroll_run_id   UUID NOT NULL REFERENCES hr_payroll_runs(id) ON DELETE CASCADE,
     employee_id      UUID NOT NULL REFERENCES hr_employees(id) ON DELETE CASCADE,
@@ -554,7 +577,7 @@ CREATE TABLE hr_payroll_items (
     created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE hr_performance_kpis (
+CREATE TABLE IF NOT EXISTS hr_performance_kpis (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     employee_id UUID NOT NULL REFERENCES hr_employees(id) ON DELETE CASCADE,
     title       TEXT NOT NULL,
@@ -565,7 +588,7 @@ CREATE TABLE hr_performance_kpis (
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE hr_training_programs (
+CREATE TABLE IF NOT EXISTS hr_training_programs (
     id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     title          TEXT NOT NULL,
     department     TEXT NOT NULL DEFAULT 'ALL',
@@ -575,7 +598,7 @@ CREATE TABLE hr_training_programs (
     created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE hr_disciplinary_cases (
+CREATE TABLE IF NOT EXISTS hr_disciplinary_cases (
     id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     reference      TEXT NOT NULL UNIQUE,
     employee_id    UUID NOT NULL REFERENCES hr_employees(id) ON DELETE CASCADE,
@@ -585,7 +608,7 @@ CREATE TABLE hr_disciplinary_cases (
     created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE hr_offboarding_records (
+CREATE TABLE IF NOT EXISTS hr_offboarding_records (
     id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     employee_id      UUID NOT NULL UNIQUE REFERENCES hr_employees(id) ON DELETE CASCADE,
     exit_type        TEXT NOT NULL,
@@ -598,7 +621,7 @@ CREATE TABLE hr_offboarding_records (
     created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE hr_compliance_records (
+CREATE TABLE IF NOT EXISTS hr_compliance_records (
     id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     title      TEXT NOT NULL,
     category   TEXT NOT NULL,
@@ -609,7 +632,7 @@ CREATE TABLE hr_compliance_records (
 );
 
 -- ── Certificate Engine & Batch Dispatch ───────────────────────────────────
-CREATE TABLE certificate_templates (
+CREATE TABLE IF NOT EXISTS certificate_templates (
     id              TEXT PRIMARY KEY,
     name            TEXT NOT NULL,
     description     TEXT NOT NULL DEFAULT '',
@@ -623,7 +646,7 @@ CREATE TABLE certificate_templates (
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE certificate_batches (
+CREATE TABLE IF NOT EXISTS certificate_batches (
     id               TEXT PRIMARY KEY,
     template_id      TEXT NOT NULL REFERENCES certificate_templates(id) ON DELETE CASCADE,
     title            TEXT NOT NULL,
@@ -641,7 +664,7 @@ CREATE TABLE certificate_batches (
     completed_at     TIMESTAMPTZ
 );
 
-CREATE TABLE certificate_recipients (
+CREATE TABLE IF NOT EXISTS certificate_recipients (
     id               TEXT PRIMARY KEY,
     batch_id         TEXT NOT NULL REFERENCES certificate_batches(id) ON DELETE CASCADE,
     full_name        TEXT NOT NULL,
@@ -654,12 +677,12 @@ CREATE TABLE certificate_recipients (
     created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_cert_batches_template_id ON certificate_batches (template_id);
-CREATE INDEX idx_cert_recipients_batch_id ON certificate_recipients (batch_id);
-CREATE INDEX idx_cert_recipients_code ON certificate_recipients (certificate_code);
+CREATE INDEX IF NOT EXISTS idx_cert_batches_template_id ON certificate_batches (template_id);
+CREATE INDEX IF NOT EXISTS idx_cert_recipients_batch_id ON certificate_recipients (batch_id);
+CREATE INDEX IF NOT EXISTS idx_cert_recipients_code ON certificate_recipients (certificate_code);
 
 -- ── IT Governance & Security Monitoring ───────────────────────────────────
-CREATE TABLE it_credential_requests (
+CREATE TABLE IF NOT EXISTS it_credential_requests (
     id                TEXT PRIMARY KEY,
     ticket_number     TEXT NOT NULL UNIQUE,
     user_id           TEXT,
@@ -676,7 +699,7 @@ CREATE TABLE it_credential_requests (
     created_at        TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE it_security_alerts (
+CREATE TABLE IF NOT EXISTS it_security_alerts (
     id          TEXT PRIMARY KEY,
     user_id     TEXT,
     user_email  TEXT NOT NULL,
@@ -690,8 +713,8 @@ CREATE TABLE it_security_alerts (
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_it_cred_req_status ON it_credential_requests (status);
-CREATE INDEX idx_it_sec_alerts_status ON it_security_alerts (status);
+CREATE INDEX IF NOT EXISTS idx_it_cred_req_status ON it_credential_requests (status);
+CREATE INDEX IF NOT EXISTS idx_it_sec_alerts_status ON it_security_alerts (status);
 
 -- ── updated_at Maintenance ───────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION set_updated_at()
@@ -702,56 +725,74 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS trg_admins_updated_at ON admins;
 CREATE TRIGGER trg_admins_updated_at BEFORE UPDATE ON admins
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+DROP TRIGGER IF EXISTS trg_admin_sessions_updated_at ON admin_sessions;
 CREATE TRIGGER trg_admin_sessions_updated_at BEFORE UPDATE ON admin_sessions
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+DROP TRIGGER IF EXISTS trg_pages_updated_at ON pages;
 CREATE TRIGGER trg_pages_updated_at BEFORE UPDATE ON pages
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+DROP TRIGGER IF EXISTS trg_portfolio_updated_at ON portfolio_developments;
 CREATE TRIGGER trg_portfolio_updated_at BEFORE UPDATE ON portfolio_developments
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+DROP TRIGGER IF EXISTS trg_journal_updated_at ON journal_articles;
 CREATE TRIGGER trg_journal_updated_at BEFORE UPDATE ON journal_articles
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+DROP TRIGGER IF EXISTS trg_career_listings_updated_at ON career_listings;
 CREATE TRIGGER trg_career_listings_updated_at BEFORE UPDATE ON career_listings
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+DROP TRIGGER IF EXISTS trg_custom_forms_updated_at ON custom_forms;
 CREATE TRIGGER trg_custom_forms_updated_at BEFORE UPDATE ON custom_forms
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+DROP TRIGGER IF EXISTS trg_production_release_requests_updated_at ON production_release_requests;
 CREATE TRIGGER trg_production_release_requests_updated_at BEFORE UPDATE ON production_release_requests
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+DROP TRIGGER IF EXISTS trg_dashboard_access_requests_updated_at ON dashboard_access_requests;
 CREATE TRIGGER trg_dashboard_access_requests_updated_at BEFORE UPDATE ON dashboard_access_requests
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+DROP TRIGGER IF EXISTS trg_visitors_updated_at ON visitors;
 CREATE TRIGGER trg_visitors_updated_at BEFORE UPDATE ON visitors
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+DROP TRIGGER IF EXISTS trg_visitor_report_schedules_updated_at ON visitor_report_schedules;
 CREATE TRIGGER trg_visitor_report_schedules_updated_at BEFORE UPDATE ON visitor_report_schedules
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+DROP TRIGGER IF EXISTS trg_hr_employees_updated_at ON hr_employees;
 CREATE TRIGGER trg_hr_employees_updated_at BEFORE UPDATE ON hr_employees
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+DROP TRIGGER IF EXISTS trg_hr_manpower_requisitions_updated_at ON hr_manpower_requisitions;
 CREATE TRIGGER trg_hr_manpower_requisitions_updated_at BEFORE UPDATE ON hr_manpower_requisitions
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+DROP TRIGGER IF EXISTS trg_hr_job_candidates_updated_at ON hr_job_candidates;
 CREATE TRIGGER trg_hr_job_candidates_updated_at BEFORE UPDATE ON hr_job_candidates
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+DROP TRIGGER IF EXISTS trg_hr_attendance_records_updated_at ON hr_attendance_records;
 CREATE TRIGGER trg_hr_attendance_records_updated_at BEFORE UPDATE ON hr_attendance_records
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+DROP TRIGGER IF EXISTS trg_hr_leave_requests_updated_at ON hr_leave_requests;
 CREATE TRIGGER trg_hr_leave_requests_updated_at BEFORE UPDATE ON hr_leave_requests
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+DROP TRIGGER IF EXISTS trg_hr_payroll_runs_updated_at ON hr_payroll_runs;
 CREATE TRIGGER trg_hr_payroll_runs_updated_at BEFORE UPDATE ON hr_payroll_runs
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+DROP TRIGGER IF EXISTS trg_certificate_templates_updated_at ON certificate_templates;
 CREATE TRIGGER trg_certificate_templates_updated_at BEFORE UPDATE ON certificate_templates
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
