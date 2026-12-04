@@ -21,6 +21,9 @@ type Admin struct {
 	Phone               string     `json:"phone"`
 	Status              string     `json:"status"`
 	PrimaryWorkspace    string     `json:"primaryWorkspace"`
+	PositionTier        string     `json:"positionTier"`
+	RoleBlueprint       string     `json:"roleBlueprint"`
+	PermissionsJSON     string     `json:"permissionsJson"`
 	AssignedModules     string     `json:"assignedModules"`
 	ActivationKey       *string    `json:"activationKey,omitempty"`
 	SignatureURL        *string    `json:"signatureUrl,omitempty"`

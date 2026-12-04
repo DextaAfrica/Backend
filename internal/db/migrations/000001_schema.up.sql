@@ -21,6 +21,9 @@ CREATE TABLE admins (
     status            TEXT NOT NULL DEFAULT 'ACTIVE',
     assigned_modules  TEXT NOT NULL DEFAULT '["operations","approvals","personal"]',
     primary_workspace TEXT NOT NULL DEFAULT 'operations',
+    position_tier     TEXT NOT NULL DEFAULT 'MANAGER',
+    role_blueprint    TEXT NOT NULL DEFAULT '',
+    permissions_json  JSONB NOT NULL DEFAULT '[]'::jsonb,
     activation_key    TEXT,
     signature_url     TEXT,
     failed_login_attempts INTEGER NOT NULL DEFAULT 0,
@@ -34,6 +37,8 @@ CREATE TABLE admins (
 CREATE INDEX idx_admins_role ON admins (role);
 CREATE INDEX idx_admins_department ON admins (department);
 CREATE INDEX idx_admins_primary_workspace ON admins (primary_workspace);
+CREATE INDEX idx_admins_position_tier ON admins (position_tier);
+CREATE INDEX idx_admins_role_blueprint ON admins (role_blueprint);
 
 -- ── Admin Session Vault (Dual Token & Token Reuse Detection) ─────────────
 CREATE TABLE admin_sessions (
@@ -652,6 +657,41 @@ CREATE TABLE certificate_recipients (
 CREATE INDEX idx_cert_batches_template_id ON certificate_batches (template_id);
 CREATE INDEX idx_cert_recipients_batch_id ON certificate_recipients (batch_id);
 CREATE INDEX idx_cert_recipients_code ON certificate_recipients (certificate_code);
+
+-- ── IT Governance & Security Monitoring ───────────────────────────────────
+CREATE TABLE it_credential_requests (
+    id                TEXT PRIMARY KEY,
+    ticket_number     TEXT NOT NULL UNIQUE,
+    user_id           TEXT,
+    requester_name    TEXT NOT NULL DEFAULT '',
+    requester_email   TEXT NOT NULL,
+    department        TEXT NOT NULL DEFAULT 'OPERATIONS',
+    request_type      TEXT NOT NULL DEFAULT 'PASSWORD_CHANGE',
+    priority          TEXT NOT NULL DEFAULT 'HIGH',
+    reason            TEXT NOT NULL DEFAULT '',
+    status            TEXT NOT NULL DEFAULT 'PENDING_IT_APPROVAL',
+    reviewed_by_email TEXT NOT NULL DEFAULT '',
+    it_notes          TEXT NOT NULL DEFAULT '',
+    resolved_at       TIMESTAMPTZ,
+    created_at        TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE it_security_alerts (
+    id          TEXT PRIMARY KEY,
+    user_id     TEXT,
+    user_email  TEXT NOT NULL,
+    user_name   TEXT NOT NULL DEFAULT '',
+    department  TEXT NOT NULL DEFAULT 'OPERATIONS',
+    alert_type  TEXT NOT NULL DEFAULT 'PASSWORD_CHANGE_REQUEST',
+    severity    TEXT NOT NULL DEFAULT 'MEDIUM',
+    title       TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    status      TEXT NOT NULL DEFAULT 'OPEN',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_it_cred_req_status ON it_credential_requests (status);
+CREATE INDEX idx_it_sec_alerts_status ON it_security_alerts (status);
 
 -- ── updated_at Maintenance ───────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION set_updated_at()
