@@ -18,8 +18,12 @@ const adminIDKey adminContextKey = "admin_id"
 // auth service at login. It is the only gate between the public internet
 // and content mutation — every admin route in routes.go must be wrapped
 // with this.
-func RequireAdmin(jwtSecret string) func(http.Handler) http.Handler {
+func RequireAdmin(jwtSecret string, expectedPortalMode ...string) func(http.Handler) http.Handler {
 	secret := []byte(jwtSecret)
+	portalMode := ""
+	if len(expectedPortalMode) > 0 {
+		portalMode = strings.ToLower(strings.TrimSpace(expectedPortalMode[0]))
+	}
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			header := r.Header.Get("Authorization")
@@ -32,6 +36,11 @@ func RequireAdmin(jwtSecret string) func(http.Handler) http.Handler {
 			claims, err := authtoken.Parse(secret, token)
 			if err != nil {
 				response.Error(w, r, apperror.Unauthorized("invalid or expired session"))
+				return
+			}
+
+			if portalMode != "" && !strings.EqualFold(claims.PortalMode, portalMode) {
+				response.Error(w, r, apperror.Forbidden("session belongs to a different portal"))
 				return
 			}
 
