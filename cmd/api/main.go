@@ -227,7 +227,7 @@ func buildServices(cfg *config.Config, repos repositories) services {
 	storageService := storage.NewS3Service(cfg.Storage)
 
 	return services{
-		Auth:               service.NewAuthService(repos.Admins, repos.Sessions, repos.Audit, cfg.Auth.JWTSecret, cfg.Auth.AccessTokenTTL),
+		Auth:               service.NewAuthService(repos.Admins, repos.Sessions, repos.Audit, cfg.Auth.JWTSecret, cfg.Auth.AccessTokenTTL, cfg.App.PortalMode),
 		Content:            service.NewContentService(repos.Pages, revalidator),
 		Portfolio:          service.NewPortfolioService(repos.Portfolio, revalidator),
 		Journal:            service.NewJournalService(repos.Journal, revalidator),

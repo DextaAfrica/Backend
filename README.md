@@ -21,7 +21,7 @@ cp .env.example .env   # fill in JWT_SECRET, ADMIN_BOOTSTRAP_*, etc.
 make dev                # hot-reloading API (air) + Postgres, source bind-mounted
 ```
 
-The API listens on `http://localhost:8080`. Log in as the bootstrap admin:
+The API listens on `http://localhost:8080`. Configure `PORTAL_MODE=ops` or `PORTAL_MODE=admin`; deploy each with a different Compose project name, database, JWT secret, bootstrap account, CORS origin, and `BACKEND_SERVICE_MODULES`. The Backend stack now runs only the API and its private infrastructure; the frontends are deployed from Admin-portal. See [docs/PORTAL_ISOLATION.md](docs/PORTAL_ISOLATION.md). Log in as the bootstrap admin:
 
 ```bash
 curl -X POST http://localhost:8080/auth/login \

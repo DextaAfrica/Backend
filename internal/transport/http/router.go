@@ -56,7 +56,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 	// Stricter rate limiter for authentication to prevent brute force / credential stuffing attacks:
 	// 1 request every 5 seconds per IP with a burst of 5.
 	authLimiter := middleware.NewIPRateLimiter(0.2, 5)
-	requireAdmin := middleware.RequireAdmin(cfg.Auth.JWTSecret)
+	requireAdmin := middleware.RequireAdmin(cfg.Auth.JWTSecret, cfg.App.PortalMode)
 	idempotency := middleware.RequireIdempotency(idempotencyRepo, 24*time.Hour)
 
 	// Canonical JSON 404 and 405 error boundary handlers
@@ -184,16 +184,14 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 		})
 
 		r.Route("/users", func(r chi.Router) {
-			r.Use(middleware.RequireRole(string(domain.RoleSuperAdmin)))
-			r.Post("/sync", h.Users.Sync)
-			r.Post("/", h.Users.Sync)
-			r.Get("/", h.Users.List)
+			r.With(middleware.RequireRole(string(domain.RoleSuperAdmin), "PORTAL_SERVICE"), middleware.RequireModule("users")).Post("/sync", h.Users.Sync)
+			r.With(middleware.RequireRole(string(domain.RoleSuperAdmin), "PORTAL_SERVICE"), middleware.RequireModule("users")).Post("/", h.Users.Sync)
+			r.With(middleware.RequireRole(string(domain.RoleSuperAdmin)), middleware.RequireModule("users")).Get("/", h.Users.List)
 		})
 
 		r.Route("/audit-logs", func(r chi.Router) {
-			r.Use(middleware.RequireRole(string(domain.RoleSuperAdmin)))
-			r.Post("/", h.Audit.Record)
-			r.Get("/", h.Audit.List)
+			r.With(middleware.RequireRole(string(domain.RoleSuperAdmin), "PORTAL_SERVICE"), middleware.RequireModule("audit")).Post("/", h.Audit.Record)
+			r.With(middleware.RequireRole(string(domain.RoleSuperAdmin)), middleware.RequireModule("audit")).Get("/", h.Audit.List)
 		})
 
 		r.Route("/enquiries", func(r chi.Router) {
@@ -237,6 +235,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 
 		r.Route("/hr", func(r chi.Router) {
 			r.Use(middleware.RequireModule("hr"))
+			r.Use(middleware.RequireDepartment("HR", "HUMAN RESOURCES", "EXECUTIVE"))
 			r.Get("/employees", h.HR.ListEmployees)
 			r.Post("/employees/sync", h.HR.SyncEmployee)
 			r.Get("/analytics", h.HR.GetAnalytics)
@@ -253,6 +252,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 
 		r.Route("/it", func(r chi.Router) {
 			r.Use(middleware.RequireModule("it"))
+			r.Use(middleware.RequireDepartment("IT", "EXECUTIVE"))
 			r.Get("/credentials", h.ITGovernance.ListCredentialRequests)
 			r.With(idempotency).Post("/credentials/sync", h.ITGovernance.SyncCredentialRequest)
 			r.Get("/alerts", h.ITGovernance.ListSecurityAlerts)

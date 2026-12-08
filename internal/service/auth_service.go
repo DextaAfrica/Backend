@@ -31,11 +31,12 @@ type AuthResult struct {
 }
 
 type AuthService struct {
-	admins    domain.AdminRepository
-	sessions  domain.SessionRepository
-	audit     domain.AuditRepository
-	jwtSecret string
-	accessTTL time.Duration
+	admins     domain.AdminRepository
+	sessions   domain.SessionRepository
+	audit      domain.AuditRepository
+	jwtSecret  string
+	accessTTL  time.Duration
+	portalMode string
 }
 
 func NewAuthService(
@@ -44,26 +45,28 @@ func NewAuthService(
 	audit domain.AuditRepository,
 	jwtSecret string,
 	accessTTL time.Duration,
+	portalMode ...string,
 ) *AuthService {
 	if accessTTL <= 0 {
 		accessTTL = DefaultAccessTTL
 	}
+	mode := ""
+	if len(portalMode) > 0 {
+		mode = portalMode[0]
+	}
 	return &AuthService{
-		admins:    admins,
-		sessions:  sessions,
-		audit:     audit,
-		jwtSecret: jwtSecret,
-		accessTTL: accessTTL,
+		admins: admins, sessions: sessions, audit: audit,
+		jwtSecret: jwtSecret, accessTTL: accessTTL, portalMode: mode,
 	}
 }
 
 func parseModules(modulesJSON string) []string {
 	if modulesJSON == "" {
-		return []string{"operations"}
+		return []string{}
 	}
 	var res []string
 	if err := json.Unmarshal([]byte(modulesJSON), &res); err != nil {
-		return []string{"operations"}
+		return []string{}
 	}
 	return res
 }
@@ -145,11 +148,14 @@ func (s *AuthService) Login(ctx context.Context, email, password, ip, userAgent 
 	}
 
 	modules := parseModules(admin.AssignedModules)
-	accessToken, err := authtoken.GenerateWithDetails(
+	accessToken, err := authtoken.GenerateWithScope(
 		[]byte(s.jwtSecret),
 		admin.ID,
 		admin.Email,
 		admin.Role,
+		admin.Department,
+		admin.PrimaryWorkspace,
+		s.portalMode,
 		modules,
 		session.ID,
 		s.accessTTL,
@@ -243,11 +249,14 @@ func (s *AuthService) RefreshToken(ctx context.Context, rawRefreshToken, ip, use
 	}
 
 	modules := parseModules(admin.AssignedModules)
-	accessToken, err := authtoken.GenerateWithDetails(
+	accessToken, err := authtoken.GenerateWithScope(
 		[]byte(s.jwtSecret),
 		admin.ID,
 		admin.Email,
 		admin.Role,
+		admin.Department,
+		admin.PrimaryWorkspace,
+		s.portalMode,
 		modules,
 		newSession.ID,
 		s.accessTTL,
@@ -297,14 +306,15 @@ func (s *AuthService) BootstrapAdmin(ctx context.Context, email, password string
 		return fmt.Errorf("auth: hash bootstrap password: %w", err)
 	}
 
+	department, workspace, blueprint, modules := "IT", "systems", "IT_ADMIN", `["content","users","audit","it","storage","systems"]`
+	if s.portalMode == "ops" {
+		department, workspace, blueprint, modules = "OPERATIONS", "operations", "OPS_MANAGER", `["operations","projects","approvals","hr","visitors","certificates","users","audit","personal"]`
+	}
 	if err := s.admins.Create(ctx, &domain.Admin{
-		Email:           email,
-		PasswordHash:    string(hash),
-		Role:            "SUPER_ADMIN",
-		Department:      "SYSTEMS_OPERATIONS",
-		JobTitle:        "System Super Administrator",
-		AssignedModules: `["operations","approvals","personal","security"]`,
-		Status:          "ACTIVE",
+		Email: email, PasswordHash: string(hash), Role: "SUPER_ADMIN",
+		Department: department, JobTitle: "Portal Administrator",
+		PrimaryWorkspace: workspace, RoleBlueprint: blueprint,
+		AssignedModules: modules, Status: "ACTIVE",
 	}); err != nil {
 		return fmt.Errorf("auth: create bootstrap admin: %w", err)
 	}

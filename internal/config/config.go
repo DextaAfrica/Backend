@@ -32,6 +32,7 @@ type Config struct {
 type App struct {
 	Env             string        `env:"APP_ENV" envDefault:"development"`
 	Port            int           `env:"APP_PORT" envDefault:"8080"`
+	PortalMode      string        `env:"PORTAL_MODE" envDefault:"admin"`
 	LogLevel        string        `env:"LOG_LEVEL" envDefault:"info"`
 	ShutdownTimeout time.Duration `env:"SHUTDOWN_TIMEOUT" envDefault:"15s"`
 	RequestTimeout  time.Duration `env:"REQUEST_TIMEOUT" envDefault:"30s"`
@@ -142,6 +143,10 @@ func Load() (*Config, error) {
 func (c *Config) validate() error {
 	if len(c.Auth.JWTSecret) < 32 {
 		return fmt.Errorf("JWT_SECRET must be at least 32 characters")
+	}
+	c.App.PortalMode = strings.ToLower(strings.TrimSpace(c.App.PortalMode))
+	if c.App.PortalMode != "ops" && c.App.PortalMode != "admin" {
+		return fmt.Errorf("PORTAL_MODE must be ops or admin")
 	}
 	if c.App.Port <= 0 || c.App.Port > 65535 {
 		return fmt.Errorf("APP_PORT must be between 1 and 65535")

@@ -54,7 +54,7 @@ func scanAdmin(row pgx.Row, a *domain.Admin) error {
 
 func (r *AdminRepository) Create(ctx context.Context, admin *domain.Admin) error {
 	if admin.AssignedModules == "" {
-		admin.AssignedModules = `["operations","approvals","personal"]`
+		admin.AssignedModules = `[]`
 	}
 	if admin.Role == "" {
 		admin.Role = "ADMIN"
@@ -105,7 +105,7 @@ func (r *AdminRepository) Create(ctx context.Context, admin *domain.Admin) error
 
 func (r *AdminRepository) Upsert(ctx context.Context, admin *domain.Admin) error {
 	if admin.AssignedModules == "" {
-		admin.AssignedModules = `["operations","approvals","personal"]`
+		admin.AssignedModules = `[]`
 	}
 	if admin.Role == "" {
 		admin.Role = "ADMIN"

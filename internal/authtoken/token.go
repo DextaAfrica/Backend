@@ -39,6 +39,9 @@ type Claims struct {
 	AdminID         string   `json:"admin_id"`
 	Email           string   `json:"email"`
 	Role            string   `json:"role,omitempty"`
+	Department      string   `json:"department,omitempty"`
+	Workspace       string   `json:"workspace,omitempty"`
+	PortalMode      string   `json:"portal_mode,omitempty"`
 	AssignedModules []string `json:"modules,omitempty"`
 	SessionID       string   `json:"session_id,omitempty"`
 	jwt.RegisteredClaims
@@ -46,16 +49,24 @@ type Claims struct {
 
 // Generate creates a standard access JWT (compatible with legacy callers).
 func Generate(secret []byte, adminID, email string, ttl time.Duration) (string, error) {
-	return GenerateWithDetails(secret, adminID, email, "ADMIN", []string{"operations"}, "", ttl)
+	return GenerateWithDetails(secret, adminID, email, "ADMIN", nil, "", ttl)
 }
 
 // GenerateWithDetails creates an enterprise access JWT with RBAC and session linkage.
 func GenerateWithDetails(secret []byte, adminID, email, role string, modules []string, sessionID string, ttl time.Duration) (string, error) {
+	return GenerateWithScope(secret, adminID, email, role, "", "", "", modules, sessionID, ttl)
+}
+
+// GenerateWithScope creates an access JWT with authoritative department and workspace context.
+func GenerateWithScope(secret []byte, adminID, email, role, department, workspace, portalMode string, modules []string, sessionID string, ttl time.Duration) (string, error) {
 	now := time.Now()
 	claims := Claims{
 		AdminID:         adminID,
 		Email:           email,
 		Role:            role,
+		Department:      department,
+		Workspace:       workspace,
+		PortalMode:      portalMode,
 		AssignedModules: modules,
 		SessionID:       sessionID,
 		RegisteredClaims: jwt.RegisteredClaims{
