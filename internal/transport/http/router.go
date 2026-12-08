@@ -235,8 +235,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 
 		r.Route("/hr", func(r chi.Router) {
 			r.Use(middleware.RequireModule("hr"))
-			r.Use(middleware.RequireDepartment("HR", "HUMAN RESOURCES"))
-			r.Use(middleware.RequireDepartment("HR", "HUMAN RESOURCES"))
+			r.Use(middleware.RequireDepartment("HR", "HUMAN RESOURCES", "EXECUTIVE"))
 			r.Get("/employees", h.HR.ListEmployees)
 			r.Post("/employees/sync", h.HR.SyncEmployee)
 			r.Get("/analytics", h.HR.GetAnalytics)
@@ -253,6 +252,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 
 		r.Route("/it", func(r chi.Router) {
 			r.Use(middleware.RequireModule("it"))
+			r.Use(middleware.RequireDepartment("IT", "EXECUTIVE"))
 			r.Get("/credentials", h.ITGovernance.ListCredentialRequests)
 			r.With(idempotency).Post("/credentials/sync", h.ITGovernance.SyncCredentialRequest)
 			r.Get("/alerts", h.ITGovernance.ListSecurityAlerts)

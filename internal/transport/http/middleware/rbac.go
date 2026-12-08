@@ -2,7 +2,6 @@ package middleware
 
 import (
 	"net/http"
-	"slices"
 	"strings"
 
 	"github.com/DextaAfrica/Backend/internal/apperror"
@@ -58,9 +57,13 @@ func RequireDepartment(allowedDepartments ...string) func(http.Handler) http.Han
 				response.Error(w, r, apperror.Unauthorized("authentication required"))
 				return
 			}
-			if strings.EqualFold(claims.Role, "PORTAL_SERVICE") && containsFold(claims.AssignedModules, "hr") {
-				next.ServeHTTP(w, r)
-				return
+			if strings.EqualFold(claims.Role, "PORTAL_SERVICE") {
+				for _, dept := range allowedDepartments {
+					if containsFold(claims.AssignedModules, dept) {
+						next.ServeHTTP(w, r)
+						return
+					}
+				}
 			}
 			if !containsFold(allowedDepartments, claims.Department) {
 				response.Error(w, r, apperror.Forbidden("access to this department is restricted"))
