@@ -47,10 +47,12 @@ func NewS3Service(cfg config.Storage) *S3Service {
 	}
 
 	client := s3.New(s3.Options{
-		BaseEndpoint: aws.String(endpoint),
-		Region:       region,
-		Credentials:  credentials.NewStaticCredentialsProvider(cfg.AccessKeyID, cfg.SecretAccessKey, ""),
-		UsePathStyle: true, // Recommended for Cloudflare R2 custom endpoint addressing
+		BaseEndpoint:               aws.String(endpoint),
+		Region:                     region,
+		Credentials:                credentials.NewStaticCredentialsProvider(cfg.AccessKeyID, cfg.SecretAccessKey, ""),
+		UsePathStyle:               true, // Recommended for Cloudflare R2 custom endpoint addressing
+		RequestChecksumCalculation: aws.RequestChecksumCalculationWhenRequired,
+		ResponseChecksumValidation: aws.ResponseChecksumValidationWhenRequired,
 	})
 
 	presignClient := s3.NewPresignClient(client)
