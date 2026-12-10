@@ -206,10 +206,17 @@ CREATE TABLE IF NOT EXISTS enquiries (
 CREATE INDEX IF NOT EXISTS idx_enquiries_created_at ON enquiries (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_enquiries_status ON enquiries (status);
 
--- ── Newsletter Subscribers ───────────────────────────────────────────────
+-- ── Newsletter & Audience Subscribers ────────────────────────────────────
 CREATE TABLE IF NOT EXISTS newsletter_subscribers (
     id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     email            TEXT NOT NULL UNIQUE,
+    first_name       TEXT NOT NULL DEFAULT '',
+    last_name        TEXT NOT NULL DEFAULT '',
+    phone            TEXT NOT NULL DEFAULT '',
+    company          TEXT NOT NULL DEFAULT '',
+    database_id      TEXT NOT NULL DEFAULT '',
+    category         TEXT NOT NULL DEFAULT 'NEWSLETTER',
+    notes            TEXT NOT NULL DEFAULT '',
     status           TEXT NOT NULL DEFAULT 'subscribed',
     subscribed_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
     unsubscribed_at  TIMESTAMPTZ,
@@ -217,7 +224,18 @@ CREATE TABLE IF NOT EXISTS newsletter_subscribers (
     CONSTRAINT chk_newsletter_status CHECK (status IN ('subscribed', 'unsubscribed'))
 );
 
+ALTER TABLE newsletter_subscribers
+    ADD COLUMN IF NOT EXISTS first_name TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS last_name TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS phone TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS company TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS database_id TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT 'NEWSLETTER',
+    ADD COLUMN IF NOT EXISTS notes TEXT NOT NULL DEFAULT '';
+
 CREATE INDEX IF NOT EXISTS idx_newsletter_email ON newsletter_subscribers (email);
+CREATE INDEX IF NOT EXISTS idx_newsletter_category ON newsletter_subscribers (category);
+CREATE INDEX IF NOT EXISTS idx_newsletter_database_id ON newsletter_subscribers (database_id);
 
 -- ── Custom Forms and Registration Portals ─────────────────────────────────
 CREATE TABLE IF NOT EXISTS custom_forms (

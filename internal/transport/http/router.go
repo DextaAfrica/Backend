@@ -124,7 +124,13 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 	})
 
 	r.Get("/visitors/pass/{code}", h.Visitors.GetByPassCode)
-	r.Get("/certificates/verify/{code}", h.Certificates.Verify)
+
+	// Internal / signed-token certificate verification endpoint (gated behind service auth)
+	r.Group(func(r chi.Router) {
+		r.Use(requireAdmin)
+		r.Use(middleware.RequireRole(string(domain.RoleSuperAdmin), "PORTAL_SERVICE"))
+		r.Get("/certificates/verify/{code}", h.Certificates.Verify)
+	})
 
 	// Public write surface: unauthenticated but rate-limited per IP since
 	// it accepts arbitrary visitor input. Protected by enterprise Idempotency-Key validation.
@@ -161,7 +167,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 			r.With(idempotency).Post("/", h.Portfolio.Create)
 			r.Get("/{id}", h.Portfolio.GetAdmin)
 			r.Put("/{id}", h.Portfolio.Update)
-			r.With(middleware.RequireRole(string(domain.RoleSuperAdmin))).Delete("/{id}", h.Portfolio.Delete)
+			r.With(middleware.RequireRole(string(domain.RoleSuperAdmin), "PORTAL_SERVICE")).Delete("/{id}", h.Portfolio.Delete)
 		})
 
 		r.Route("/journal", func(r chi.Router) {
@@ -170,7 +176,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 			r.With(idempotency).Post("/", h.Journal.Create)
 			r.Get("/{id}", h.Journal.GetAdmin)
 			r.Put("/{id}", h.Journal.Update)
-			r.With(middleware.RequireRole(string(domain.RoleSuperAdmin))).Delete("/{id}", h.Journal.Delete)
+			r.With(middleware.RequireRole(string(domain.RoleSuperAdmin), "PORTAL_SERVICE")).Delete("/{id}", h.Journal.Delete)
 		})
 
 		r.Route("/careers/listings", func(r chi.Router) {
@@ -179,7 +185,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 			r.With(idempotency).Post("/", h.Careers.Create)
 			r.Get("/{id}", h.Careers.GetAdmin)
 			r.Put("/{id}", h.Careers.Update)
-			r.With(middleware.RequireRole(string(domain.RoleSuperAdmin))).Delete("/{id}", h.Careers.Delete)
+			r.With(middleware.RequireRole(string(domain.RoleSuperAdmin), "PORTAL_SERVICE")).Delete("/{id}", h.Careers.Delete)
 			r.Get("/{id}/inquiries", h.Careers.ListInquiries)
 		})
 
@@ -204,6 +210,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 		r.Route("/newsletter", func(r chi.Router) {
 			r.Use(middleware.RequireModule("operations"))
 			r.Get("/subscribers", h.Newsletter.ListAdmin)
+			r.With(idempotency).Post("/subscribers", h.Newsletter.Subscribe)
 		})
 
 		r.Route("/forms", func(r chi.Router) {
@@ -212,7 +219,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 			r.With(idempotency).Post("/", h.Forms.Create)
 			r.Get("/{id}", h.Forms.GetAdmin)
 			r.Put("/{id}", h.Forms.Update)
-			r.With(middleware.RequireRole(string(domain.RoleSuperAdmin))).Delete("/{id}", h.Forms.Delete)
+			r.With(middleware.RequireRole(string(domain.RoleSuperAdmin), "PORTAL_SERVICE")).Delete("/{id}", h.Forms.Delete)
 			r.Get("/{id}/submissions", h.Forms.ListSubmissions)
 			r.Get("/{id}/demographics", h.Forms.GetDemographics)
 			r.Get("/{id}/export/csv", h.Forms.ExportCSV)
@@ -226,7 +233,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 			r.Get("/analytics", h.Visitors.GetAnalytics)
 			r.Get("/export/csv", h.Visitors.ExportCSV)
 			r.Patch("/{id}/check-out", h.Visitors.AdminCheckOut)
-			r.With(middleware.RequireRole(string(domain.RoleSuperAdmin))).Delete("/{id}", h.Visitors.Delete)
+			r.With(middleware.RequireRole(string(domain.RoleSuperAdmin), "PORTAL_SERVICE")).Delete("/{id}", h.Visitors.Delete)
 			r.Get("/report-schedule", h.Visitors.GetReportSchedule)
 			r.Put("/report-schedule", h.Visitors.UpdateReportSchedule)
 			r.With(idempotency).Post("/report-schedule/trigger", h.Visitors.TriggerReport)
@@ -245,7 +252,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 			r.Use(middleware.RequireModule("operations"))
 			r.Get("/templates", h.Certificates.ListTemplates)
 			r.Post("/templates", h.Certificates.UpsertTemplate)
-			r.With(middleware.RequireRole(string(domain.RoleSuperAdmin))).Delete("/templates/{id}", h.Certificates.DeleteTemplate)
+			r.With(middleware.RequireRole(string(domain.RoleSuperAdmin), "PORTAL_SERVICE")).Delete("/templates/{id}", h.Certificates.DeleteTemplate)
 			r.Get("/batches", h.Certificates.ListBatches)
 			r.With(idempotency).Post("/batches/sync", h.Certificates.SyncBatch)
 		})

@@ -238,7 +238,7 @@ func (r *CertificateRepository) ListBatches(ctx context.Context) ([]domain.Certi
 
 func (r *CertificateRepository) VerifyByCode(ctx context.Context, code string) (*domain.CertificateVerification, error) {
 	const q = `
-		SELECT r.certificate_code, r.full_name, r.email, b.program_name, b.title,
+		SELECT r.certificate_code, r.full_name, b.program_name, b.title,
 		       t.name, r.status, COALESCE(r.sent_at, r.created_at)
 		FROM certificate_recipients r
 		JOIN certificate_batches b ON b.id = r.batch_id
@@ -247,7 +247,7 @@ func (r *CertificateRepository) VerifyByCode(ctx context.Context, code string) (
 
 	v := &domain.CertificateVerification{}
 	err := r.pool.QueryRow(ctx, q, code).Scan(
-		&v.CertificateCode, &v.FullName, &v.Email, &v.ProgramName,
+		&v.CertificateCode, &v.FullName, &v.ProgramName,
 		&v.BatchTitle, &v.TemplateName, &v.Status, &v.IssuedAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {

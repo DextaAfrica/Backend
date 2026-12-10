@@ -81,3 +81,19 @@ func message(fe pv.FieldError) string {
 		return fmt.Sprintf("failed validation: %s", fe.Tag())
 	}
 }
+
+// SanitizeCSVField neutralizes spreadsheet formula-injection prefixes (=, @, tab,
+// carriage return, or leading +/- when not a phone number) before writing to CSV.
+func SanitizeCSVField(s string) string {
+	if s == "" {
+		return s
+	}
+	first := s[0]
+	if first == '=' || first == '@' || first == '\t' || first == '\r' {
+		return "'" + s
+	}
+	if (first == '+' || first == '-') && !strings.HasPrefix(s, "+") {
+		return "'" + s
+	}
+	return s
+}

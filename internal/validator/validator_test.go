@@ -37,3 +37,23 @@ func TestValidatorSlugFailure(t *testing.T) {
 		t.Errorf("expected field error for 'slug', got %v", appErr.Fields)
 	}
 }
+
+func TestSanitizeCSVField(t *testing.T) {
+	cases := []struct {
+		in   string
+		want string
+	}{
+		{"", ""},
+		{"Ada Lovelace", "Ada Lovelace"},
+		{"+2348011223344", "+2348011223344"},
+		{"=CMD|' /C calc'!A0", "'=CMD|' /C calc'!A0"},
+		{"@SUM(1+1)", "'@SUM(1+1)"},
+		{"-1+1", "'-1+1"},
+		{"\tcmd", "'\tcmd"},
+	}
+	for _, tc := range cases {
+		if got := validator.SanitizeCSVField(tc.in); got != tc.want {
+			t.Errorf("SanitizeCSVField(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+}
