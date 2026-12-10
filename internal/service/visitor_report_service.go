@@ -3,14 +3,12 @@ package service
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
 	"encoding/base64"
 	"encoding/csv"
 	"errors"
 	"fmt"
 	"html/template"
 	"log/slog"
-	"math/big"
 	"net"
 	"net/smtp"
 	"strings"
@@ -19,6 +17,7 @@ import (
 	"github.com/DextaAfrica/Backend/internal/apperror"
 	"github.com/DextaAfrica/Backend/internal/config"
 	"github.com/DextaAfrica/Backend/internal/domain"
+	"github.com/DextaAfrica/Backend/internal/validator"
 )
 
 type VisitorReportService struct {
@@ -112,31 +111,7 @@ func (s *VisitorReportService) ListDeliveries(ctx context.Context, page, perPage
 }
 
 func generateDeliveryID() string {
-	const charset = "abcdefghijklmnopqrstuvwxyz0123456789"
-	b := make([]byte, 12)
-	for i := range b {
-		n, err := rand.Int(rand.Reader, big.NewInt(int64(len(charset))))
-		if err != nil {
-			b[i] = charset[i%len(charset)]
-			continue
-		}
-		b[i] = charset[n.Int64()]
-	}
-	return "vrd-" + string(b)
-}
-
-func sanitizeCSV(s string) string {
-	if s == "" {
-		return s
-	}
-	first := s[0]
-	if first == '=' || first == '@' || first == '\t' || first == '\r' {
-		return "'" + s
-	}
-	if (first == '+' || first == '-') && !strings.HasPrefix(s, "+") {
-		return "'" + s
-	}
-	return s
+	return generateRandomCode("vrd-", "abcdefghijklmnopqrstuvwxyz0123456789", 12)
 }
 
 type visitorReportDepartment struct {
@@ -294,15 +269,15 @@ func (s *VisitorReportService) GenerateAndSendReport(
 			checkOut = v.CheckOutAt.Format(time.RFC3339)
 		}
 		_ = cw.Write([]string{
-			sanitizeCSV(v.PassCode),
-			sanitizeCSV(v.FullName),
-			sanitizeCSV(v.Phone),
-			sanitizeCSV(v.Email),
-			sanitizeCSV(v.Company),
-			sanitizeCSV(v.Position),
-			sanitizeCSV(v.Purpose),
-			sanitizeCSV(v.HostName),
-			sanitizeCSV(v.Department),
+			validator.SanitizeCSVField(v.PassCode),
+			validator.SanitizeCSVField(v.FullName),
+			validator.SanitizeCSVField(v.Phone),
+			validator.SanitizeCSVField(v.Email),
+			validator.SanitizeCSVField(v.Company),
+			validator.SanitizeCSVField(v.Position),
+			validator.SanitizeCSVField(v.Purpose),
+			validator.SanitizeCSVField(v.HostName),
+			validator.SanitizeCSVField(v.Department),
 			fmt.Sprintf("%t", v.HasAppointment),
 			v.CheckInAt.Format(time.RFC3339),
 			checkOut,

@@ -13,6 +13,7 @@ import (
 	"github.com/DextaAfrica/Backend/internal/service"
 	"github.com/DextaAfrica/Backend/internal/transport/http/request"
 	"github.com/DextaAfrica/Backend/internal/transport/http/response"
+	"github.com/DextaAfrica/Backend/internal/validator"
 )
 
 type VisitorHandler struct {
@@ -233,20 +234,6 @@ func (h *VisitorHandler) GetAnalytics(w http.ResponseWriter, r *http.Request) {
 	response.OK(w, analytics)
 }
 
-func safeCSVField(s string) string {
-	if s == "" {
-		return s
-	}
-	first := s[0]
-	if first == '=' || first == '@' || first == '\t' || first == '\r' {
-		return "'" + s
-	}
-	if (first == '+' || first == '-') && !strings.HasPrefix(s, "+") {
-		return "'" + s
-	}
-	return s
-}
-
 // Admin: GET /admin/visitors/export/csv
 func (h *VisitorHandler) ExportCSV(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
@@ -283,18 +270,18 @@ func (h *VisitorHandler) ExportCSV(w http.ResponseWriter, r *http.Request) {
 			checkOut = v.CheckOutAt.Format(time.RFC3339)
 		}
 		_ = cw.Write([]string{
-			safeCSVField(v.PassCode),
-			safeCSVField(v.FullName),
-			safeCSVField(v.Phone),
-			safeCSVField(v.Email),
-			safeCSVField(v.Company),
-			safeCSVField(v.Position),
-			safeCSVField(v.Purpose),
-			safeCSVField(v.PurposeOther),
-			safeCSVField(v.HostName),
-			safeCSVField(v.Department),
+			validator.SanitizeCSVField(v.PassCode),
+			validator.SanitizeCSVField(v.FullName),
+			validator.SanitizeCSVField(v.Phone),
+			validator.SanitizeCSVField(v.Email),
+			validator.SanitizeCSVField(v.Company),
+			validator.SanitizeCSVField(v.Position),
+			validator.SanitizeCSVField(v.Purpose),
+			validator.SanitizeCSVField(v.PurposeOther),
+			validator.SanitizeCSVField(v.HostName),
+			validator.SanitizeCSVField(v.Department),
 			fmt.Sprintf("%t", v.HasAppointment),
-			safeCSVField(v.InvitedBy),
+			validator.SanitizeCSVField(v.InvitedBy),
 			v.VisitDate.Format("2006-01-02"),
 			v.CheckInAt.Format(time.RFC3339),
 			checkOut,

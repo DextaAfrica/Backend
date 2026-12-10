@@ -91,6 +91,11 @@ func run() error {
 	go visitorReportWorker.Start(ctx)
 	defer visitorReportWorker.Stop()
 
+	// Launch automated database housekeeping worker (idempotency & session retention)
+	housekeepingWorker := application.NewHousekeepingWorker(pool)
+	go housekeepingWorker.Start(ctx)
+	defer housekeepingWorker.Stop()
+
 	if err := services.Auth.BootstrapAdmin(ctx, cfg.Auth.AdminBootstrapEmail, cfg.Auth.AdminBootstrapPassword); err != nil {
 		return fmt.Errorf("bootstrap admin: %w", err)
 	}

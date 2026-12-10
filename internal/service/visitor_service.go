@@ -2,10 +2,8 @@ package service
 
 import (
 	"context"
-	"crypto/rand"
 	"errors"
 	"fmt"
-	"math/big"
 	"strings"
 
 	"github.com/DextaAfrica/Backend/internal/apperror"
@@ -21,17 +19,7 @@ func NewVisitorService(repo domain.VisitorRepository) *VisitorService {
 }
 
 func generatePassCode() string {
-	const charset = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-	b := make([]byte, 6)
-	for i := range b {
-		n, err := rand.Int(rand.Reader, big.NewInt(int64(len(charset))))
-		if err != nil {
-			b[i] = charset[i%len(charset)]
-			continue
-		}
-		b[i] = charset[n.Int64()]
-	}
-	return "DXV-" + string(b)
+	return generateRandomCode("DXV-", "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", 6)
 }
 
 func (s *VisitorService) CheckIn(ctx context.Context, v *domain.Visitor) (*domain.Visitor, error) {

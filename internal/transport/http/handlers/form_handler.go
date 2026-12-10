@@ -13,6 +13,7 @@ import (
 	"github.com/DextaAfrica/Backend/internal/service"
 	"github.com/DextaAfrica/Backend/internal/transport/http/request"
 	"github.com/DextaAfrica/Backend/internal/transport/http/response"
+	"github.com/DextaAfrica/Backend/internal/validator"
 )
 
 type FormHandler struct {
@@ -406,16 +407,16 @@ func (h *FormHandler) ExportCSV(w http.ResponseWriter, r *http.Request) {
 
 	for _, s := range result.Items {
 		_ = writer.Write([]string{
-			s.ID,
-			s.FullName,
-			s.Email,
-			s.Phone,
-			s.Company,
-			s.JobTitle,
-			s.Category,
-			s.AttendanceMode,
-			s.Status,
-			s.Notes,
+			validator.SanitizeCSVField(s.ID),
+			validator.SanitizeCSVField(s.FullName),
+			validator.SanitizeCSVField(s.Email),
+			validator.SanitizeCSVField(s.Phone),
+			validator.SanitizeCSVField(s.Company),
+			validator.SanitizeCSVField(s.JobTitle),
+			validator.SanitizeCSVField(s.Category),
+			validator.SanitizeCSVField(s.AttendanceMode),
+			validator.SanitizeCSVField(s.Status),
+			validator.SanitizeCSVField(s.Notes),
 			s.CreatedAt.Format(time.RFC3339),
 		})
 	}
