@@ -96,6 +96,11 @@ func run() error {
 	go housekeepingWorker.Start(ctx)
 	defer housekeepingWorker.Stop()
 
+	// Launch background bulk email campaign worker (supports pause & mid-flight kill-switch)
+	campaignWorker := application.NewCampaignWorker(services.Campaigns)
+	go campaignWorker.Start(ctx)
+	defer campaignWorker.Stop()
+
 	if err := services.Auth.BootstrapAdmin(ctx, cfg.Auth.AdminBootstrapEmail, cfg.Auth.AdminBootstrapPassword); err != nil {
 		return fmt.Errorf("bootstrap admin: %w", err)
 	}
@@ -109,7 +114,8 @@ func run() error {
 		Careers:            handlers.NewCareerHandler(services.Career),
 		Enquiries:          handlers.NewEnquiryHandler(services.Enquiry),
 		Newsletter:         handlers.NewNewsletterHandler(services.Newsletter),
-		Forms:              handlers.NewFormHandler(services.Forms),
+		Campaigns:          handlers.NewCampaignHandler(services.Campaigns),
+		Forms:              handlers.NewFormHandler(services.Forms).WithCampaigns(services.Campaigns),
 		Visitors:           handlers.NewVisitorHandler(services.Visitors, services.VisitorReports),
 		Users:              handlers.NewUserHandler(services.User),
 		Audit:              handlers.NewAuditHandler(services.Audit),
@@ -169,6 +175,7 @@ type repositories struct {
 	Careers             *postgres.CareerListingRepository
 	Enquiries           *postgres.EnquiryRepository
 	Subscribers         *postgres.SubscriberRepository
+	Campaigns           *postgres.CampaignRepository
 	Forms               *postgres.FormRepository
 	Visitors            *postgres.VisitorRepository
 	VisitorReports      *postgres.VisitorReportRepository
@@ -191,6 +198,7 @@ func buildRepositories(pool *pgxpool.Pool, jwtSecret string) repositories {
 		Careers:             postgres.NewCareerListingRepository(pool),
 		Enquiries:           postgres.NewEnquiryRepository(pool),
 		Subscribers:         postgres.NewSubscriberRepository(pool),
+		Campaigns:           postgres.NewCampaignRepository(pool),
 		Forms:               postgres.NewFormRepository(pool),
 		Visitors:            postgres.NewVisitorRepository(pool),
 		VisitorReports:      postgres.NewVisitorReportRepository(pool),
@@ -213,6 +221,7 @@ type services struct {
 	Career             *service.CareerService
 	Enquiry            *service.EnquiryService
 	Newsletter         *service.NewsletterService
+	Campaigns          *service.CampaignService
 	Forms              *service.FormService
 	Visitors           *service.VisitorService
 	VisitorReports     *service.VisitorReportService
@@ -239,6 +248,7 @@ func buildServices(cfg *config.Config, repos repositories) services {
 		Career:             service.NewCareerService(repos.Careers, revalidator),
 		Enquiry:            service.NewEnquiryService(repos.Enquiries),
 		Newsletter:         service.NewNewsletterService(repos.Subscribers, forwarder),
+		Campaigns:          service.NewCampaignService(repos.Campaigns, cfg.SMTP),
 		Forms:              service.NewFormService(repos.Forms),
 		Visitors:           service.NewVisitorService(repos.Visitors),
 		VisitorReports:     service.NewVisitorReportService(repos.VisitorReports, repos.Visitors, cfg.SMTP),

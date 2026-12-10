@@ -30,6 +30,7 @@ type Handlers struct {
 	Careers            *handlers.CareerHandler
 	Enquiries          *handlers.EnquiryHandler
 	Newsletter         *handlers.NewsletterHandler
+	Campaigns          *handlers.CampaignHandler
 	Forms              *handlers.FormHandler
 	Visitors           *handlers.VisitorHandler
 	HR                 *handlers.HRHandler
@@ -211,6 +212,16 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 			r.Use(middleware.RequireModule("operations"))
 			r.Get("/subscribers", h.Newsletter.ListAdmin)
 			r.With(idempotency).Post("/subscribers", h.Newsletter.Subscribe)
+		})
+
+		r.Route("/campaigns", func(r chi.Router) {
+			r.Use(middleware.RequireModule("operations"))
+			r.Get("/active-tasks", h.Campaigns.ListActiveTasks)
+			r.With(idempotency).Post("/", h.Campaigns.Queue)
+			r.Get("/{id}", h.Campaigns.Get)
+			r.Post("/{id}/pause", h.Campaigns.Pause)
+			r.Post("/{id}/resume", h.Campaigns.Resume)
+			r.Post("/{id}/cancel", h.Campaigns.Cancel)
 		})
 
 		r.Route("/forms", func(r chi.Router) {

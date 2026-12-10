@@ -158,24 +158,7 @@ func (w *OutboxWorker) processPendingEvents(ctx context.Context) {
 func (w *OutboxWorker) dispatch(ctx context.Context, tx pgx.Tx, id, eventType string, payload []byte, retryCount, maxRetries int) {
 	slog.Info("processing outbox event", "id", id, "type", eventType)
 
-	var payloadMap map[string]any
-	_ = json.Unmarshal(payload, &payloadMap)
-
-	var dispatchErr error
-	switch eventType {
-	case "LEAD_CREATED", "ENQUIRY_RECEIVED":
-		slog.Info("outbox: dispatched enquiry lead notification", "id", id, "recipient", payloadMap["email"])
-	case "NEWSLETTER_SUBSCRIBED":
-		slog.Info("outbox: dispatched newsletter welcome dispatch", "id", id, "subscriber", payloadMap["email"])
-	case "ACCESS_REQUESTED":
-		slog.Info("outbox: dispatched access request notification to IT security", "id", id)
-	case "PRODUCTION_RELEASE_SUBMITTED":
-		slog.Info("outbox: dispatched high-priority release alert to Super Admins", "id", id)
-	case "PRODUCTION_RELEASE_APPROVED":
-		slog.Info("outbox: dispatched release deployment trigger", "id", id)
-	default:
-		slog.Debug("outbox: custom event processed", "type", eventType)
-	}
+	dispatchErr := dispatchEvent(eventType, id, payload)
 
 	now := time.Now().UTC()
 	if dispatchErr != nil {
@@ -198,4 +181,29 @@ func (w *OutboxWorker) dispatch(ctx context.Context, tx pgx.Tx, id, eventType st
 			WHERE id = $2`
 		_, _ = tx.Exec(ctx, updateSuccessQuery, now, id)
 	}
+}
+
+func dispatchEvent(eventType, id string, payload []byte) error {
+	var payloadMap map[string]any
+	if len(payload) > 0 {
+		if err := json.Unmarshal(payload, &payloadMap); err != nil {
+			return err
+		}
+	}
+
+	switch eventType {
+	case "LEAD_CREATED", "ENQUIRY_RECEIVED":
+		slog.Info("outbox: dispatched enquiry lead notification", "id", id, "recipient", payloadMap["email"])
+	case "NEWSLETTER_SUBSCRIBED":
+		slog.Info("outbox: dispatched newsletter welcome dispatch", "id", id, "subscriber", payloadMap["email"])
+	case "ACCESS_REQUESTED":
+		slog.Info("outbox: dispatched access request notification to IT security", "id", id)
+	case "PRODUCTION_RELEASE_SUBMITTED":
+		slog.Info("outbox: dispatched high-priority release alert to Super Admins", "id", id)
+	case "PRODUCTION_RELEASE_APPROVED":
+		slog.Info("outbox: dispatched release deployment trigger", "id", id)
+	default:
+		slog.Debug("outbox: custom event processed", "type", eventType)
+	}
+	return nil
 }
