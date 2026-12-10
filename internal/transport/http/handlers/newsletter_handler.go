@@ -19,13 +19,33 @@ func NewNewsletterHandler(newsletter *service.NewsletterService) *NewsletterHand
 }
 
 type subscriberResponse struct {
+	ID           string    `json:"id"`
 	Email        string    `json:"email"`
+	FirstName    string    `json:"firstName,omitempty"`
+	LastName     string    `json:"lastName,omitempty"`
+	Phone        string    `json:"phone,omitempty"`
+	Company      string    `json:"company,omitempty"`
+	DatabaseID   string    `json:"databaseId,omitempty"`
+	Category     string    `json:"category"`
+	Notes        string    `json:"notes,omitempty"`
 	Status       string    `json:"status"`
 	SubscribedAt time.Time `json:"subscribedAt"`
 }
 
 func toSubscriberResponse(s *domain.Subscriber) subscriberResponse {
-	return subscriberResponse{Email: s.Email, Status: string(s.Status), SubscribedAt: s.SubscribedAt}
+	return subscriberResponse{
+		ID:           s.ID,
+		Email:        s.Email,
+		FirstName:    s.FirstName,
+		LastName:     s.LastName,
+		Phone:        s.Phone,
+		Company:      s.Company,
+		DatabaseID:   s.DatabaseID,
+		Category:     s.Category,
+		Notes:        s.Notes,
+		Status:       string(s.Status),
+		SubscribedAt: s.SubscribedAt,
+	}
 }
 
 func (h *NewsletterHandler) Subscribe(w http.ResponseWriter, r *http.Request) {
@@ -35,7 +55,16 @@ func (h *NewsletterHandler) Subscribe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	sub, err := h.newsletter.Subscribe(r.Context(), req.Email)
+	sub, err := h.newsletter.SubscribeWithDetails(r.Context(), &domain.Subscriber{
+		Email:      req.Email,
+		FirstName:  req.FirstName,
+		LastName:   req.LastName,
+		Phone:      req.Phone,
+		Company:    req.Company,
+		DatabaseID: req.DatabaseID,
+		Category:   req.Category,
+		Notes:      req.Notes,
+	})
 	if err != nil {
 		response.Error(w, r, err)
 		return
@@ -60,8 +89,15 @@ func (h *NewsletterHandler) Unsubscribe(w http.ResponseWriter, r *http.Request) 
 func (h *NewsletterHandler) ListAdmin(w http.ResponseWriter, r *http.Request) {
 	page := queryInt(r, "page", 1)
 	perPage := queryInt(r, "perPage", 20)
+	q := r.URL.Query()
+	filter := domain.SubscriberFilter{
+		Category:   q.Get("category"),
+		DatabaseID: q.Get("databaseId"),
+		Status:     q.Get("status"),
+		Query:      q.Get("q"),
+	}
 
-	result, err := h.newsletter.List(r.Context(), page, perPage)
+	result, err := h.newsletter.ListFiltered(r.Context(), filter, page, perPage)
 	if err != nil {
 		response.Error(w, r, err)
 		return

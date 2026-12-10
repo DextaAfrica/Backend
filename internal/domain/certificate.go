@@ -55,7 +55,6 @@ type CertificateRecipient struct {
 type CertificateVerification struct {
 	CertificateCode string     `json:"certificateCode"`
 	FullName        string     `json:"fullName"`
-	Email           string     `json:"email"`
 	ProgramName     string     `json:"programName"`
 	BatchTitle      string     `json:"batchTitle"`
 	TemplateName    string     `json:"templateName"`

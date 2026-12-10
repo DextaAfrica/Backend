@@ -124,7 +124,13 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 	})
 
 	r.Get("/visitors/pass/{code}", h.Visitors.GetByPassCode)
-	r.Get("/certificates/verify/{code}", h.Certificates.Verify)
+
+	// Internal / signed-token certificate verification endpoint (gated behind service auth)
+	r.Group(func(r chi.Router) {
+		r.Use(requireAdmin)
+		r.Use(middleware.RequireRole(string(domain.RoleSuperAdmin), "PORTAL_SERVICE"))
+		r.Get("/certificates/verify/{code}", h.Certificates.Verify)
+	})
 
 	// Public write surface: unauthenticated but rate-limited per IP since
 	// it accepts arbitrary visitor input. Protected by enterprise Idempotency-Key validation.
@@ -204,6 +210,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 		r.Route("/newsletter", func(r chi.Router) {
 			r.Use(middleware.RequireModule("operations"))
 			r.Get("/subscribers", h.Newsletter.ListAdmin)
+			r.With(idempotency).Post("/subscribers", h.Newsletter.Subscribe)
 		})
 
 		r.Route("/forms", func(r chi.Router) {
