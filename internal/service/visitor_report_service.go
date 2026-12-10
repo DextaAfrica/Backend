@@ -405,7 +405,8 @@ func (s *VisitorReportService) sendReportEmail(
 		if end > len(b64Data) {
 			end = len(b64Data)
 		}
-		msg.WriteString(b64Data[i:end] + "\r\n")
+		msg.WriteString(b64Data[i:end])
+		msg.WriteString("\r\n")
 	}
 	msg.WriteString(fmt.Sprintf("--%s--\r\n", boundary))
 

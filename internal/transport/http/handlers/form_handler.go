@@ -4,7 +4,9 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
+	"html"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -17,11 +19,17 @@ import (
 )
 
 type FormHandler struct {
-	forms *service.FormService
+	forms     *service.FormService
+	campaigns *service.CampaignService
 }
 
 func NewFormHandler(forms *service.FormService) *FormHandler {
 	return &FormHandler{forms: forms}
+}
+
+func (h *FormHandler) WithCampaigns(campaigns *service.CampaignService) *FormHandler {
+	h.campaigns = campaigns
+	return h
 }
 
 type customFormResponse struct {
@@ -432,10 +440,53 @@ func (h *FormHandler) BatchEmail(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Verify form exists
-	_, err := h.forms.GetByID(r.Context(), id)
+	form, err := h.forms.GetByID(r.Context(), id)
 	if err != nil {
 		response.Error(w, r, err)
 		return
+	}
+
+	if h.campaigns != nil {
+		subs, err := h.forms.ListSubmissions(r.Context(), id, 1, 500)
+		if err != nil {
+			response.Error(w, r, err)
+			return
+		}
+		targetSet := make(map[string]struct{}, len(req.SubmissionIDs))
+		for _, sid := range req.SubmissionIDs {
+			targetSet[sid] = struct{}{}
+		}
+		var recipients []service.CampaignRecipientInput
+		for _, s := range subs.Items {
+			if _, ok := targetSet[s.ID]; ok && s.Email != "" {
+				recipients = append(recipients, service.CampaignRecipientInput{
+					Email:    s.Email,
+					FullName: s.FullName,
+				})
+			}
+		}
+		if len(recipients) > 0 {
+			safeMsg := strings.ReplaceAll(html.EscapeString(req.Message), "\n", "<br/>")
+			campaign, qErr := h.campaigns.QueueCampaign(r.Context(), service.QueueCampaignInput{
+				Title:       fmt.Sprintf("%s — Batch Follow-up", form.Title),
+				Subject:     req.Subject,
+				ContentHTML: "<p>Hello {{firstName}},</p><p>" + safeMsg + "</p>",
+				Recipients:  recipients,
+				CreatedBy:   strings.TrimSpace(r.Header.Get("X-Actor-Email")),
+			})
+			if qErr != nil {
+				response.Error(w, r, qErr)
+				return
+			}
+			response.JSON(w, http.StatusAccepted, map[string]any{
+				"success":         true,
+				"dispatchedCount": len(recipients),
+				"failedCount":     0,
+				"campaign":        campaign,
+				"message":         fmt.Sprintf("Queued batch email campaign to %d submissions", len(recipients)),
+			})
+			return
+		}
 	}
 
 	response.OK(w, map[string]any{

@@ -734,6 +734,41 @@ CREATE TABLE IF NOT EXISTS it_security_alerts (
 CREATE INDEX IF NOT EXISTS idx_it_cred_req_status ON it_credential_requests (status);
 CREATE INDEX IF NOT EXISTS idx_it_sec_alerts_status ON it_security_alerts (status);
 
+-- ── Enterprise Email Campaign Queue & Kill-Switch Ledger ──────────────────
+CREATE TABLE IF NOT EXISTS email_campaigns (
+    id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    title            TEXT NOT NULL,
+    subject          TEXT NOT NULL,
+    content_html     TEXT NOT NULL,
+    status           TEXT NOT NULL DEFAULT 'SENDING',
+    total_recipients INT NOT NULL DEFAULT 0,
+    sent_count       INT NOT NULL DEFAULT 0,
+    failed_count     INT NOT NULL DEFAULT 0,
+    cancelled_count  INT NOT NULL DEFAULT 0,
+    created_by       TEXT NOT NULL DEFAULT '',
+    started_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    completed_at     TIMESTAMPTZ,
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT chk_email_campaign_status CHECK (status IN ('DRAFT', 'SENDING', 'PAUSED', 'SENT', 'PARTIAL', 'CANCELLED', 'FAILED'))
+);
+
+CREATE TABLE IF NOT EXISTS email_campaign_recipients (
+    id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    campaign_id   UUID NOT NULL REFERENCES email_campaigns(id) ON DELETE CASCADE,
+    email         TEXT NOT NULL,
+    full_name     TEXT NOT NULL DEFAULT '',
+    status        TEXT NOT NULL DEFAULT 'PENDING',
+    error_message TEXT NOT NULL DEFAULT '',
+    attempts      INT NOT NULL DEFAULT 0,
+    sent_at       TIMESTAMPTZ,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT chk_email_recipient_status CHECK (status IN ('PENDING', 'SENT', 'FAILED', 'CANCELLED'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_email_campaigns_status ON email_campaigns (status, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_email_campaign_recipients_lookup ON email_campaign_recipients (campaign_id, status);
+
 -- ── updated_at Maintenance ───────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION set_updated_at()
 RETURNS TRIGGER AS $$
@@ -813,4 +848,8 @@ CREATE TRIGGER trg_hr_payroll_runs_updated_at BEFORE UPDATE ON hr_payroll_runs
 
 DROP TRIGGER IF EXISTS trg_certificate_templates_updated_at ON certificate_templates;
 CREATE TRIGGER trg_certificate_templates_updated_at BEFORE UPDATE ON certificate_templates
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+DROP TRIGGER IF EXISTS trg_email_campaigns_updated_at ON email_campaigns;
+CREATE TRIGGER trg_email_campaigns_updated_at BEFORE UPDATE ON email_campaigns
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
