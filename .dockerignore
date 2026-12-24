@@ -1,6 +1,32 @@
+# Version control & CI
 .git
+.gitignore
+.github/
+
+# Environment & secrets
 .env
+.env.*
+!.env.example
+
+# Build outputs & temp files
 bin/
 tmp/
+coverage.out
+coverage.html
+*.test
+*.out
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+
+# Documentation & non-runtime configs
 *.md
+LICENSE
 docs/
+Makefile
+Dockerfile*
+docker-compose*.yml
+.air.toml
+.golangci.yml

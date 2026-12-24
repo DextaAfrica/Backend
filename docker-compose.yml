@@ -1,7 +1,19 @@
-# Deploy each portal as its own Compose project with a portal-specific .env file:
-#   docker compose --env-file .env.ops -p dexta-ops up -d --build
-#   docker compose --env-file .env.admin -p dexta-admin up -d --build
-# Different project names create separate Postgres/Redis volumes and networks.
+# ==============================================================================
+# Production Compose Stack
+#
+# Deploy each portal as its own Compose project with a portal-specific .env:
+#   make prod-bg ENV_FILE=.env.ops PROJECT=dexta-ops
+#   make prod-bg ENV_FILE=.env.admin PROJECT=dexta-admin
+#
+# Different project names create isolated Postgres/Redis volumes and networks.
+# ==============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -18,12 +30,21 @@ services:
       timeout: 5s
       retries: 10
     networks: [internal]
-    security_opt: [no-new-privileges:true]
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
 
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - allkeys-lru
     volumes:
       - redis_data:/data
     healthcheck:
@@ -32,14 +53,18 @@ services:
       timeout: 3s
       retries: 5
     networks: [internal]
-    security_opt: [no-new-privileges:true]
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
 
   api:
     build:
       context: .
       dockerfile: Dockerfile
     restart: unless-stopped
-    env_file: .env
+    stop_grace_period: 30s
+    env_file:
+      - ${ENV_FILE:-.env}
     environment:
       APP_ENV: production
       APP_PORT: 8080
@@ -59,7 +84,20 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
 
 volumes:
   postgres_data:

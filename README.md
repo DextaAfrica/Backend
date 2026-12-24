@@ -33,25 +33,29 @@ curl -X POST http://localhost:8080/auth/login \
 
 | | Dockerfile | Compose file | Behavior |
 |---|---|---|---|
-| **Development** | `Dockerfile.dev` | `docker-compose.dev.yml` | Full Go toolchain, [air](https://github.com/air-verse/air) hot reload, source bind-mounted, Postgres port exposed on the host |
-| **Production**  | `Dockerfile`     | `docker-compose.yml`     | Multi-stage build → minimal non-root distroless runtime, no source mount, Postgres not exposed publicly |
+| **Development** | `Dockerfile.dev` | `docker-compose.dev.yml` | Full Go toolchain, [air](https://github.com/air-verse/air) hot reload, source bind-mounted, Postgres & Redis exposed on host ports |
+| **Production**  | `Dockerfile`     | `docker-compose.yml`     | Multi-stage build → hardened, non-root Alpine runtime (`read_only`, `cap_drop: ALL`, healthchecks), no source mount, Postgres & Redis on internal network |
 
 ```bash
+make help       # list all available Make targets
 make dev        # docker compose -f docker-compose.dev.yml up --build
-make prod       # docker compose up --build (the same image used in deployment)
+make prod       # docker compose up --build (supports ENV_FILE & PROJECT)
 ```
 
 ## Commands
 
+Run `make help` to see all targets grouped by category (General, Local Development, Database & Migrations, Docker Development, Docker Production). Common commands:
+
 ```bash
+make env              # create .env from .env.example if missing
 make run              # go run ./cmd/api
 make build            # compile to bin/api
-make vet              # go vet ./...
-make lint             # golangci-lint (matches the CI lint job)
-make dev / make dev-down     # hot-reloading local stack
-make prod / make prod-down   # production-image local stack
+make test-race        # go test -race ./... (matches CI)
+make lint             # golangci-lint (falls back to go vet)
+make dev / make dev-down     # hot-reloading local stack (Postgres + Redis + air)
+make prod / make prod-down   # production-shaped stack (supports ENV_FILE & PROJECT)
 make docker-build-dev        # build Dockerfile.dev standalone
-make docker-build-prod       # build Dockerfile standalone
+make docker-build-prod       # build Dockerfile standalone with version metadata
 ```
 
 ## Configuration

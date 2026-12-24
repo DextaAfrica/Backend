@@ -1,18 +1,20 @@
+# syntax=docker/dockerfile:1
+# ==============================================================================
 # Development image: full Go toolchain + air for hot reload on file change.
-# Source is expected to be bind-mounted over /app by docker-compose.dev.yml,
-# so COPY here only seeds the initial build — the running container reads
-# live edits from the mount, not this layer.
+# Source is bind-mounted over /app by docker-compose.dev.yml so edits take
+# effect immediately without rebuilding the image.
+# ==============================================================================
 FROM golang:1.26-alpine
 WORKDIR /app
 
-RUN apk add --no-cache ca-certificates git curl \
-    && curl -sSfL https://raw.githubusercontent.com/air-verse/air/master/install.sh | sh -s -- -b /go/bin
+RUN apk add --no-cache ca-certificates git curl && \
+    curl -sSfL https://raw.githubusercontent.com/air-verse/air/master/install.sh | sh -s -- -b /go/bin
 
 ENV GOPROXY=https://proxy.golang.org,direct
-ENV GOSUMDB=off
 
 COPY go.mod go.sum ./
-RUN go mod download
+RUN --mount=type=cache,target=/go/pkg/mod \
+    go mod download
 
 COPY . .
 

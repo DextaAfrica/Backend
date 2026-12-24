@@ -1,7 +1,20 @@
-# Development stack: hot-reloading API container (Dockerfile.dev + air)
-# with the source tree bind-mounted, and Postgres exposed on the host for
-# inspecting with a local DB client. Run with:
-#   docker compose -f docker-compose.dev.yml up --build
+# ==============================================================================
+# Development Compose Stack
+#
+# Hot-reloading API container (Dockerfile.dev + air) with the source tree
+# bind-mounted, plus Postgres and Redis exposed on host ports for local tooling.
+#
+# Run with:
+#   make dev      # foreground
+#   make dev-bg   # detached
+# ==============================================================================
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -19,6 +32,24 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    networks: [dev]
+    logging: *default-logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6380}:6379"
+    volumes:
+      - redis_dev_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks: [dev]
+    logging: *default-logging
 
   api:
     build:
@@ -28,20 +59,30 @@ services:
     dns:
       - 8.8.8.8
       - 1.1.1.1
-    env_file: .env
+    env_file:
+      - .env
     environment:
       APP_ENV: development
       LOG_LEVEL: debug
       DATABASE_URL: postgres://dexta:dexta@postgres:5432/dexta?sslmode=disable
+      REDIS_URL: redis://redis:6379/0
     ports:
-      - "8080:8080"
+      - "${API_HOST_PORT:-8080}:8080"
     volumes:
       - .:/app
       - go_mod_cache:/go/pkg/mod
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [dev]
+    logging: *default-logging
 
 volumes:
   postgres_dev_data:
+  redis_dev_data:
   go_mod_cache:
+
+networks:
+  dev:
