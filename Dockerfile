@@ -27,7 +27,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     -o /out/api ./cmd/api
 
 # --- Runtime stage ---
-FROM alpine:3.20 AS runtime
+FROM alpine:3.25 AS runtime
 
 ARG VERSION=dev
 ARG COMMIT=none
