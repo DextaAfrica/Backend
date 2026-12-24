@@ -49,6 +49,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 	r.Use(middleware.RequestID)
 	r.Use(middleware.Recover)
 	r.Use(middleware.SecurityHeaders)
+	r.Use(middleware.MaxBodyBytes(10 << 20)) // 10 MiB global request body cap
 	r.Use(middleware.Logging)
 	r.Use(chimiddleware.Timeout(cfg.App.RequestTimeout))
 	r.Use(middleware.CORS(cfg.CORS.AllowedOrigins))

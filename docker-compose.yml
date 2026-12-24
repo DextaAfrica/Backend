@@ -30,6 +30,12 @@ services:
       timeout: 5s
       retries: 10
     networks: [internal]
+    pids_limit: 200
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1024M
     security_opt:
       - no-new-privileges:true
     logging: *default-logging
@@ -53,6 +59,12 @@ services:
       timeout: 3s
       retries: 5
     networks: [internal]
+    pids_limit: 100
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 384M
     security_opt:
       - no-new-privileges:true
     logging: *default-logging
@@ -91,8 +103,14 @@ services:
       retries: 3
       start_period: 10s
     read_only: true
+    pids_limit: 200
     tmpfs:
-      - /tmp
+      - /tmp:size=64m,noexec,nosuid
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1024M
     cap_drop:
       - ALL
     security_opt:

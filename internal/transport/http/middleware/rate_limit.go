@@ -21,13 +21,13 @@ type visitor struct {
 	lastSeen time.Time
 }
 
+const maxRateLimitVisitors = 10000
+
 // IPRateLimiter throttles public, unauthenticated endpoints (enquiry,
 // newsletter signup) per client IP to blunt basic abuse and scraping without
 // requiring an external dependency like Redis for a single-instance
-// deployment. It is intentionally in-memory and best-effort — if the API is
-// ever run with more than one replica behind a load balancer, this should be
-// swapped for a shared store, but the interface below keeps that swap local
-// to this file.
+// deployment. Memory is strictly bounded by maxRateLimitVisitors to prevent
+// OOM attacks via spoofed IP floods.
 type IPRateLimiter struct {
 	mu       sync.Mutex
 	visitors map[string]*visitor
@@ -49,13 +49,27 @@ func (l *IPRateLimiter) getLimiter(ip string) *rate.Limiter {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
+	now := time.Now()
 	v, exists := l.visitors[ip]
 	if !exists {
+		if len(l.visitors) >= maxRateLimitVisitors {
+			// Evict stale entries first to bound memory under distributed floods.
+			for k, entry := range l.visitors {
+				if now.Sub(entry.lastSeen) > time.Minute {
+					delete(l.visitors, k)
+				}
+			}
+			// If still at capacity, fail closed with a zero-allowance limiter
+			// instead of growing unboundedly in memory.
+			if len(l.visitors) >= maxRateLimitVisitors {
+				return rate.NewLimiter(0, 0)
+			}
+		}
 		limiter := rate.NewLimiter(l.rps, l.burst)
-		l.visitors[ip] = &visitor{limiter: limiter, lastSeen: time.Now()}
+		l.visitors[ip] = &visitor{limiter: limiter, lastSeen: now}
 		return limiter
 	}
-	v.lastSeen = time.Now()
+	v.lastSeen = now
 	return v.limiter
 }
 
