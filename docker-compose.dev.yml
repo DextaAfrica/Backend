@@ -67,7 +67,7 @@ services:
       DATABASE_URL: postgres://dexta:dexta@postgres:5432/dexta?sslmode=disable
       REDIS_URL: redis://redis:6379/0
     ports:
-      - "${API_HOST_PORT:-8080}:8080"
+      - "${API_HOST_PORT:-8090}:8080"
     volumes:
       - .:/app
       - go_mod_cache:/go/pkg/mod
