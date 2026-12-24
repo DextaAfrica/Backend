@@ -118,14 +118,15 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, h Handlers, idempotencyRe
 	r.Route("/careers/listings", func(r chi.Router) {
 		r.Get("/", h.Careers.ListPublic)
 		r.Get("/{slug}", h.Careers.GetPublic)
-		r.With(idempotency).Post("/{slug}/inquiries", h.Careers.SubmitInquiry)
+		r.With(publicLimiter.Middleware, idempotency).Post("/{slug}/inquiries", h.Careers.SubmitInquiry)
 	})
 
 	r.Route("/forms/{slug}", func(r chi.Router) {
 		r.Get("/", h.Forms.GetPublic)
 	})
 
-	r.Get("/visitors/pass/{code}", h.Visitors.GetByPassCode)
+	// Rate-limited visitor pass lookup to prevent pass-code enumeration & PII scraping
+	r.With(publicLimiter.Middleware).Get("/visitors/pass/{code}", h.Visitors.GetByPassCode)
 
 	// Internal / signed-token certificate verification endpoint (gated behind service auth)
 	r.Group(func(r chi.Router) {
