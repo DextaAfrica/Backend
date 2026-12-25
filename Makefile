@@ -35,8 +35,8 @@ RESET := \033[0m
 .PHONY: help env \
         run build build-seeder seed test test-race test-cover vet lint fmt tidy clean \
         migrate-up migrate-down migrate-version migrate-create db-shell \
-        dev dev-bg dev-down dev-restart dev-logs dev-shell dev-clean \
-        prod prod-bg prod-down prod-logs prod-ps \
+        dev dev-up dev-bg dev-down dev-restart dev-logs dev-shell dev-clean \
+        prod prod-up prod-bg prod-down prod-logs prod-ps \
         docker-build-dev docker-build-prod
 
 # ------------------------------------------------------------------------------
@@ -139,10 +139,12 @@ db-shell: ## Open a psql shell inside the dev Postgres container
 # ------------------------------------------------------------------------------
 # Docker — Development
 # ------------------------------------------------------------------------------
-dev: ## Start hot-reloading dev stack in foreground (air + Postgres + Redis)
+dev-up: ## Build and start hot-reloading dev stack (air + Postgres + Redis)
 	$(DOCKER_COMPOSE) $(COMPOSE_DEV_FLAGS) up --build
 
-dev-bg: ## Start hot-reloading dev stack in background
+dev: dev-up ## Alias for dev-up
+
+dev-bg: ## Build and start hot-reloading dev stack in background
 	$(DOCKER_COMPOSE) $(COMPOSE_DEV_FLAGS) up --build -d
 
 dev-down: ## Stop and remove dev stack containers
@@ -163,10 +165,12 @@ dev-clean: ## Stop dev stack and remove its volumes (wipes dev DB!)
 # ------------------------------------------------------------------------------
 # Docker — Production & Multi-Portal
 # ------------------------------------------------------------------------------
-prod: ## Start production-shaped stack in foreground (supports ENV_FILE & PROJECT)
+prod-up: ## Build and start production-shaped stack (supports ENV_FILE & PROJECT)
 	$(DOCKER_COMPOSE) $(COMPOSE_PROD_FLAGS) up --build
 
-prod-bg: ## Start production-shaped stack in background (detached)
+prod: prod-up ## Alias for prod-up
+
+prod-bg: ## Build and start production-shaped stack in background (detached)
 	$(DOCKER_COMPOSE) $(COMPOSE_PROD_FLAGS) up --build -d
 
 prod-down: ## Stop and remove production stack containers

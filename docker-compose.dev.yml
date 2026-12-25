@@ -64,10 +64,16 @@ services:
     environment:
       APP_ENV: development
       LOG_LEVEL: debug
+      PORTAL_MODE: ${PORTAL_MODE:-admin}
       DATABASE_URL: postgres://dexta:dexta@postgres:5432/dexta?sslmode=disable
       REDIS_URL: redis://redis:6379/0
+      FRONTEND_REVALIDATE_URL: ${DOCKER_FRONTEND_REVALIDATE_URL:-http://host.docker.internal:3000/api/revalidate}
+      SMTP_HOST: ${DOCKER_SMTP_HOST:-host.docker.internal}
+      SMTP_PORT: ${DOCKER_SMTP_PORT:-1125}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
-      - "${API_HOST_PORT:-8080}:8080"
+      - "${API_HOST_PORT:-8090}:8080"
     volumes:
       - .:/app
       - go_mod_cache:/go/pkg/mod
